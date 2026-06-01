@@ -12,7 +12,7 @@ fire → kill('fire') → gap → kill('gap') → light → kill('light') → es
 | Module | Role |
 |---|---|
 | `sampler.py` | the shared-state schema — the 32-field `ChainState` and a deterministic seeded entry draw. Contract: `shared_state.md`. |
-| `jax_route.py` | the chain itself — imports each leaf kernel (`orchidee_dgvm.operators.op_<name>`) and threads the shared state across the 9 stages. `route_chain(...)` is the pure composition. |
+| `jax_route.py` | the chain itself — imports each leaf kernel (`orchidee_dgvm.operators.orchidee_<name>`) and threads the shared state across the 9 stages. `route_chain(...)` is the pure composition. |
 | `jax_route_real.py` | forward driver — overwrites a handful of observable forcings with real WorldClim climate and runs one model day. |
 | `jax_route_spinup.py` | forward driver — iterates the chain to a vegetation-structure equilibrium. |
 | `forcing_real.py`, `pools_real.py`, `_pools_regrid_*.py` | the real-input pipeline (regrid + map observations onto `ChainState`); needs the `realdata` extra. |

@@ -15,7 +15,7 @@ clears those fields to zero and propagates the freed fractional cover back into
 the availability pools. Logical presence flags (`PFTpresent`, `senescence`,
 `need_adjacent`) are updated accordingly.
 
-The implementation lives at `src/orchidee_dgvm/operators/op_pftinout.py`
+The implementation lives at `src/orchidee_dgvm/operators/orchidee_pftinout.py`
 (kernel) and `src/orchidee_dgvm/samplers/sampler_pftinout.py` (sampler).
 
 ## Shared-state I/O

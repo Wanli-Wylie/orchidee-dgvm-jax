@@ -13,7 +13,7 @@ the resulting leaf-age redistribution to `leaf_frac`. Evergreen PFTs with
 `always_init = True` receive a biomass/CO2 inject at the last timestep of the
 year (the §4-preamble block), controlled by the `last_ts_year` flag.
 
-The implementation lives at `src/orchidee_dgvm/operators/op_phenology.py`
+The implementation lives at `src/orchidee_dgvm/operators/orchidee_phenology.py`
 (kernel) and `src/orchidee_dgvm/samplers/sampler_phenology.py` (sampler).
 
 ## Shared-state I/O

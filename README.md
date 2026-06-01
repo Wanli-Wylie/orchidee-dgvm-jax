@@ -21,7 +21,7 @@ forward model on real climate.
 ```
 src/orchidee_dgvm/
   pft/         ORCHIDEE per-PFT tables + shared closures
-  operators/   leaf operator kernels, one module each (op_fire.py, op_kill.py, …)
+  operators/   leaf operator kernels, one module each (orchidee_fire.py, orchidee_kill.py, …)
   chain/       the DGVM-STOMATE chain composition + forward / spin-up drivers
 doc/           architecture + a one-page description per operator (doc/operators/)
 tests/         smoke tests

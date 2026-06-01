@@ -6,7 +6,7 @@ establishment state for each PFT at the start of a simulation or after a
 restart, according to whether the run uses the dynamic vegetation module
 (`ok_dgvm`) and whether a restart file is present.
 
-The operator is present in the library (`src/orchidee_dgvm/operators/op_prescribe.py`,
+The operator is present in the library (`src/orchidee_dgvm/operators/orchidee_prescribe.py`,
 sampler at `src/orchidee_dgvm/samplers/sampler_prescribe.py`) but is not wired
 into the current simulation chain.
 

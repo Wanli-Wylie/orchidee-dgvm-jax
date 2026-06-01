@@ -13,7 +13,7 @@ code is the simulation, not a harness for it.
 ```
 src/orchidee_dgvm/
   pft/         ORCHIDEE per-PFT tables (SLA, ext_coeff, natural/tree masks …) + closures
-  operators/   leaf operator kernels, one module each (op_<name>.py)
+  operators/   leaf operator kernels, one module each (orchidee_<name>.py)
   chain/       the DGVM-STOMATE chain composition + forward / spin-up drivers
 doc/           this document + a one-page description per operator (doc/operators/)
 tests/         JAX-free smoke tests
@@ -43,7 +43,7 @@ description — the same shape for all twelve:
 
 | File | Role |
 |---|---|
-| `operators/op_<name>.py` | the JAX kernel: a typed `Inputs` dataclass, the numerical body, and a jitted entry point `JITTED_OP` |
+| `operators/orchidee_<name>.py` | the JAX kernel: a typed `Inputs` dataclass, the numerical body, and a jitted entry point `JITTED_OP` |
 | `doc/operators/<name>.md` | what the operator computes and its shared-state inputs / outputs |
 
 This repeatability is the point: a reviewer who understands one operator

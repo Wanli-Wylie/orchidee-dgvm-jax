@@ -11,7 +11,7 @@ dilution: pools from shrinking PFTs are proportionally donated to expanding
 PFTs, preserving global carbon mass. The rescale is applied to biomass, litter,
 soil-carbon, turnover, and respiration fluxes in a single pass.
 
-The implementation lives at `src/orchidee_dgvm/operators/op_cover.py` (kernel)
+The implementation lives at `src/orchidee_dgvm/operators/orchidee_cover.py` (kernel)
 and `src/orchidee_dgvm/samplers/sampler_cover.py` (sampler).
 
 ## Shared-state I/O

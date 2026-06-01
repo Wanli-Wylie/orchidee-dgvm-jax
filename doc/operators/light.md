@@ -4,7 +4,7 @@
 
 The operator has two arms selected by `ok_dgvm`. In the DGVM arm, foliage projected cover is computed from individual density (`ind`) and leaf-area index, dominant and suppressed individuals are identified, and suppressed biomass is routed to `bm_to_litter` with `ind` decremented accordingly. In the non-DGVM (static) arm the cover fractions are adjusted without full individual-based bookkeeping.
 
-The implementation lives at `src/orchidee_dgvm/operators/op_light.py` (kernel) and `src/orchidee_dgvm/samplers/sampler_light.py` (sampler).
+The implementation lives at `src/orchidee_dgvm/operators/orchidee_light.py` (kernel) and `src/orchidee_dgvm/samplers/sampler_light.py` (sampler).
 
 ## Shared-state I/O
 

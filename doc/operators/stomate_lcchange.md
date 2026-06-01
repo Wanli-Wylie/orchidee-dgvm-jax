@@ -8,7 +8,7 @@ atmosphere flux and into decadal/centennial product pools. When a PFT gains
 cover, new establishment biomass is added. The operator is the STOMATE
 accounting layer for land-use and land-cover change (LULCC).
 
-The operator is present in the library (`src/orchidee_dgvm/operators/op_stomate_lcchange.py`,
+The operator is present in the library (`src/orchidee_dgvm/operators/orchidee_stomate_lcchange.py`,
 sampler at `src/orchidee_dgvm/samplers/sampler_stomate_lcchange.py`) but is not
 wired into the current simulation chain.
 

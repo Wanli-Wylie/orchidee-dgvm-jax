@@ -48,31 +48,31 @@ import jax.numpy as jnp
 import numpy as np
 
 # Absorbed leaf JAX atoms — typed `Inputs` + `JITTED_OP` direct entry.
-from orchidee_dgvm.operators.op_cover import (
+from orchidee_dgvm.operators.orchidee_cover import (
     JITTED_OP as _cover_jit,
     Inputs as _CoverInputs,
 )
-from orchidee_dgvm.operators.op_crown import (
+from orchidee_dgvm.operators.orchidee_crown import (
     JITTED_OP as _crown_jit,
     Inputs as _CrownInputs,
 )
-from orchidee_dgvm.operators.op_establish import (
+from orchidee_dgvm.operators.orchidee_establish import (
     JITTED_OP as _establish_jit,
     Inputs as _EstablishInputs,
 )
-from orchidee_dgvm.operators.op_fire import (
+from orchidee_dgvm.operators.orchidee_fire import (
     JITTED_OP as _fire_jit,
     Inputs as _FireInputs,
 )
-from orchidee_dgvm.operators.op_gap import (
+from orchidee_dgvm.operators.orchidee_gap import (
     JITTED_OP as _gap_jit,
     Inputs as _GapInputs,
 )
-from orchidee_dgvm.operators.op_kill import (
+from orchidee_dgvm.operators.orchidee_kill import (
     JITTED_OP as _kill_jit,
     Inputs as _KillInputs,
 )
-from orchidee_dgvm.operators.op_light import (
+from orchidee_dgvm.operators.orchidee_light import (
     JITTED_OP as _light_jit,
     Inputs as _LightInputs,
 )

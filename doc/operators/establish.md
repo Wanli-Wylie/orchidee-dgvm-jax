@@ -4,7 +4,7 @@
 
 Establishment eligibility is gated by bioclimatic constraints and residual canopy gap fraction. When a PFT is eligible, a fixed sapling density is added to `ind` and sapling biomass is distributed across carbon pools in `biomass`. When `treat_expansion` is active, cover expansion by already-present PFTs is also handled. The `ok_herbivores` arm applies additional herbivore-driven removal on top of the base dynamics.
 
-The implementation lives at `src/orchidee_dgvm/operators/op_establish.py` (kernel) and `src/orchidee_dgvm/samplers/sampler_establish.py` (sampler).
+The implementation lives at `src/orchidee_dgvm/operators/orchidee_establish.py` (kernel) and `src/orchidee_dgvm/samplers/sampler_establish.py` (sampler).
 
 ## Shared-state I/O
 
