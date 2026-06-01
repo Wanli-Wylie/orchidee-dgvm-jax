@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.kill.sampler",
-  "callable": "orchidee_dgvm.operators.kill.sampler:run",
-  "description": "Deterministic seeded sampler for ORCHIDEE STOMATE kill: emits one populated input port surface (15 payload ports + scalar header) as a single npz dict-of-ndarrays artifact. Mode binding selected by mode_index in {0..3} per the contract-stress-test round-001 _MODES table (kill.p01..kill.p04) over the (ok_dgvm, lpj_gap_const_mort) tuple."
-}

@@ -39,7 +39,7 @@ import jax.numpy as jnp
 import numpy as np
 from jax import lax
 
-from .sampler import draw_inputs
+from orchidee_dgvm.samplers.sampler_fire import draw_inputs
 
 jax.config.update("jax_enable_x64", True)  # mandatory float64
 

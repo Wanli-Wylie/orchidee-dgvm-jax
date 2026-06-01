@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.phenology.jax_op",
-  "callable": "orchidee_dgvm.operators.phenology.jax_op:run",
-  "description": "JAX rewrite of ORCHIDEE STOMATE phenology, source-faithful translation of stomate_phenology.f90:169-558 driver + 6 per-branch onset helpers (pheno_hum, pheno_moi, pheno_humgdd, pheno_moigdd, pheno_ncdgdd, pheno_ngd). Internally re-derives the draw from (seed, npts, mode_index) via the sibling sampler atom, then runs the JIT-compiled op. Returns the 6 INTENT(inout) ports + begin_leaves as separate ndarray outputs in the round-002 probe's stdout-emission order; begin_leaves is cast to float64 0./1. to match the probe's MERGE emission."
-}

@@ -43,7 +43,7 @@ import jax.numpy as jnp
 import numpy as np
 from jax import lax
 
-from .sampler import draw_inputs
+from orchidee_dgvm.samplers.sampler_pftinout import draw_inputs
 
 # float64 is mandatory — the JAX-side analog of the Fortran
 # `-fdefault-real-8 -fdefault-double-8` flag pair.

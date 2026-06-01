@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.crown.jax_op",
-  "callable": "orchidee_dgvm.operators.crown.jax_op:run",
-  "description": "JAX rewrite of ORCHIDEE STOMATE crown, extracted from the round-005 chain composer's _crown_full_state leaf function (jax_composer.py:1187-1216). Pure pipe-model geometry: dia / height / cn_ind for natural-tree PFTs, cn_ind = 1 for grass PFTs. Internally re-derives the draw from (seed, npts, mode_index) via the sibling sampler atom. Returns the 2 actually-mutated ports (cn_ind, height) as separate ndarray outputs."
-}

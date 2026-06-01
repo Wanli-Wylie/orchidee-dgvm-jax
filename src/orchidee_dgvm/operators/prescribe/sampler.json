@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.prescribe.sampler",
-  "callable": "orchidee_dgvm.operators.prescribe.sampler:run",
-  "description": "Deterministic seeded sampler for ORCHIDEE STOMATE prescribe: emits one populated input port surface (3 INTENT(in) + 8 INTENT(inout) payload ports + scalar header + registry-staged PFT closure tables) as a single npz dict-of-ndarrays artifact. Mode binding selected by mode_index in {0..3} per the contract-stress-test round-001 closed-G _MODES rotation (arm_static_init, arm_static_norestart, arm_dgvm_init, arm_dgvm_norestart)."
-}

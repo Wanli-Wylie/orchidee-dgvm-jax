@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.light.sampler",
-  "callable": "orchidee_dgvm.operators.light.sampler:run",
-  "description": "Deterministic seeded sampler for ORCHIDEE STOMATE light: emits one populated input port surface (1 INTENT(in) scalar + 7 INTENT(in) array ports + 5 INTENT(inout) array ports + scalar header + registry-staged PFT closure tables: natural, is_tree, sla, ext_coeff) as a single npz dict-of-ndarrays artifact. Mode binding selected by mode_index in {0,1}; row 0 is ok_dgvm=1 (DGVM canopy-thinning branch), row 1 is ok_dgvm=0 (static-vegetation / agricultural branch)."
-}

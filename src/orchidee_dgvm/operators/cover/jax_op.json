@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.cover.jax_op",
-  "callable": "orchidee_dgvm.operators.cover.jax_op:run",
-  "description": "JAX rewrite of ORCHIDEE STOMATE cover (carbon-conservation dilution-rescale on DGVM cover delta). Body vendored from jax_composer.py:_cover_full_state (round-005 K-cycle) and flattened to a standalone atomic surface mirroring probe_chain.F90:1372-1561. Internally re-derives the draw from (seed, npts, mode_index) via the sibling sampler atom, then runs the JIT-compiled op. Returns the 15 INTENT(inout) ports as separate ndarray outputs in the source-arglist order."
-}

@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.crown.sampler",
-  "callable": "orchidee_dgvm.operators.crown.sampler:run",
-  "description": "Deterministic seeded sampler for ORCHIDEE STOMATE crown: emits one populated input port surface (6 payload ports + extent metadata) as a single npz dict-of-ndarrays artifact. Crown has no per-case mode flags; mode_index defaults to 0. The sampler structures woodmass_ind so the WHERE-tree mask (PFTpresent .AND. woodmass_ind > min_stomate) fires non-trivially per natural-tree PFT slot."
-}

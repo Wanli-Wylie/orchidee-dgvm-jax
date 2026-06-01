@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.stomate_lcchange.sampler",
-  "callable": "orchidee_dgvm.operators.stomate_lcchange.sampler:run",
-  "description": "Deterministic seeded sampler for ORCHIDEE STOMATE stomate_lcchange (lcchange_main): emits one populated input port surface (3 INTENT(in) + 20 INTENT(inout) on-wire ports + header scalars) as a single npz dict-of-ndarrays artifact. lcchange_main has NO discrete mode flag; the operator branches only on continuous input data, so the atom carries no mode sweep. The `mode_index` parameter is threaded through to `_draw_one` as a `draw_index` rotation for symmetry with the other seven orchidee.* atoms; the canonical Execution holds it at 0."
-}

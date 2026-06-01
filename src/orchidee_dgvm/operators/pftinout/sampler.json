@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.pftinout.sampler",
-  "callable": "orchidee_dgvm.operators.pftinout.sampler:run",
-  "description": "Deterministic seeded sampler for ORCHIDEE STOMATE pftinout: emits one populated input port surface (18 payload ports + scalar header) as a single npz dict-of-ndarrays artifact. Mode binding selected by mode_index in {0,1} per the contract-stress-test round-001 treat_expansion sweep (firstcall pinned to 0; it gates only a diagnostic write)."
-}

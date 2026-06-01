@@ -46,7 +46,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
-from .sampler import draw_inputs
+from orchidee_dgvm.samplers.sampler_phenology import draw_inputs
 
 jax.config.update("jax_enable_x64", True)  # mandatory float64
 

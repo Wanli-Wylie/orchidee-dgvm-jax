@@ -20,9 +20,12 @@ scheduling model used to drive experiments:
 A top-level architecture overview is authored separately by the
 maintainer. It is not generated or maintained here.
 
+## doc/operators/
+
+A one-page description per leaf operator (`<name>.md`): what it computes and its
+shared-state inputs and outputs.
+
 ## Chain-specific design docs
 
-Documents scoped to a particular chain
-(`shared_state.md`, `INSTRUMENTATION.md`, `PARSER_EXPECTATIONS.md`,
-`WORKBENCH.md`) live alongside the chain code under
-`src/orchidee_dgvm/chain/`.
+The chain's shared-state contract (`shared_state.md`) lives alongside the chain
+code under `src/orchidee_dgvm/chain/`, next to that package's `README.md`.

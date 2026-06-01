@@ -37,7 +37,8 @@ as *arguments* rather than reading them from a schema field.
 src/orchidee_dgvm/
   framework/   Atom / Execution / Run engine — codebase-agnostic, ~4 small modules
   pft/         ORCHIDEE per-PFT tables (SLA, ext_coeff, natural/tree masks …) + closures
-  operators/   the leaf vegetation-dynamics operators (one directory each)
+  operators/   leaf operator kernels, one module each (op_<name>.py)
+  samplers/    per-operator input samplers (sampler_<name>.py)
   chain/       the composed DGVM-STOMATE chain + forward / spin-up drivers
 executions/    declarative experiment recipes (parameter grids over the operators)
 doc/           this document + framework-layer reference docs (doc/framework/)
@@ -72,14 +73,14 @@ separately and is not part of this deliverable.
 
 ## The operator pattern
 
-Every operator under `operators/<name>/` follows the same shape:
+Each operator is a single kernel module, a matching sampler, and a one-page
+description — the same shape for all twelve:
 
 | File | Role |
 |---|---|
-| `jax_op.py` | the JAX kernel: a typed `Inputs` dataclass + a jitted entry point |
-| `sampler.py` | draws shape/dtype-correct inputs for the operator |
-| `*.json` | Atom declarations (`name`, `callable`, `description`) for `jax_op` / `sampler` |
-| `README.md` | what the operator computes and its shared-state I/O |
+| `operators/op_<name>.py` | the JAX kernel: a typed `Inputs` dataclass + a jitted entry point |
+| `samplers/sampler_<name>.py` | draws shape/dtype-correct inputs for the operator |
+| `doc/operators/<name>.md` | what the operator computes and its shared-state I/O |
 
 This repeatability is the point: a reviewer who understands one operator
 understands all of them, and the chain is "just" their composition.

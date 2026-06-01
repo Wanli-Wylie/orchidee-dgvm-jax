@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.prescribe.jax_op",
-  "callable": "orchidee_dgvm.operators.prescribe.jax_op:run",
-  "description": "JAX rewrite of ORCHIDEE STOMATE prescribe, source-faithful translation of stomate_prescribe.f90:90-346 (+ prescribe_clear lifecycle helper :52-54). Internally re-derives the draw from (seed, npts, mode_index) via the sibling sampler atom, then runs the JIT-compiled op. Returns the 8 INTENT(inout) ports as separate ndarray outputs in the round-002 probe's stdout-emission order."
-}

@@ -46,7 +46,7 @@ import numpy as np
 from orchidee_dgvm.pft import establish as establish_closure
 from orchidee_dgvm.pft import pft_tables
 
-from .sampler import draw_inputs
+from orchidee_dgvm.samplers.sampler_establish import draw_inputs
 
 jax.config.update("jax_enable_x64", True)  # mandatory float64
 

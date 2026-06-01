@@ -22,8 +22,8 @@ forward model on real climate.
 src/orchidee_dgvm/
   framework/   Atom / Execution / Run scheduling engine (codebase-agnostic)
   pft/         ORCHIDEE per-PFT tables + shared closures
-  operators/   leaf vegetation-dynamics operators (fire, kill, gap, light,
-               establish, crown, cover  +  carbon-cycle roadmap operators)
+  operators/   leaf operator kernels, one module each (op_fire.py, op_kill.py, …)
+  samplers/    per-operator input samplers (sampler_fire.py, …)
   chain/       the composed DGVM-STOMATE chain + forward / spin-up drivers
 executions/    declarative experiment recipes (parameter grids over the operators)
 doc/           architecture + framework-layer reference docs
