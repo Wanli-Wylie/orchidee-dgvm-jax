@@ -1,7 +1,7 @@
-"""Real-data POOL builder for the ORCHIDEE DGVM-STOMATE carbon chain.
+"""Real-data POOL builder for the ORCHIDEE DGVM-STOMATE carbon cycle.
 
 The pool/driver analogue of ``forcing_real.py``: a committed, reproducible
-prerequisite that turns the downloaded observational rasters into the chain's
+prerequisite that turns the downloaded observational rasters into the
 prognostic *carbon* state, on the SAME 1°/2° land vector the climate forcings
 use. The recipe is committed; the raw bytes (~8.7 GB) are git-ignored under
 ``data/real_pools/``.
@@ -230,7 +230,7 @@ def load_or_build(
 def inject_real_pools(
     state: dict[str, Any], pools: dict[str, Any]
 ) -> dict[str, Any]:
-    """Overwrite the chain entry ``state`` carbon pools with real values, in place.
+    """Overwrite the entry ``state`` carbon pools with real values, in place.
 
     ``state`` is a routing dict (post ``_entry_to_routing_dict``), float64, keyed
     by the 32 ChainState field names. Replaces the 4 ``REAL_POOL_FIELDS`` under

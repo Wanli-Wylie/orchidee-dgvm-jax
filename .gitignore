@@ -16,7 +16,9 @@ dist/
 # OS
 .DS_Store
 
-# Non-redistributable inputs and large run outputs — never commit
+# Non-redistributable raw rasters and large run outputs — never commit.
+# (Derived example data under inputs/*.npz IS committed, so reviewers can run
+# the forward model with only the core deps.)
 **/data/
 runs/
 

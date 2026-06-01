@@ -22,7 +22,8 @@ forward model on real climate.
 src/orchidee_dgvm/
   pft/         ORCHIDEE per-PFT tables + shared closures
   operators/   leaf operator kernels, one module each (orchidee_fire.py, orchidee_kill.py, …)
-  dynamics/       the DGVM-STOMATE composition (the `step`) + forward / spin-up drivers
+  dynamics/    the DGVM composition (`step`) + forward/spin-up drivers + real-input pipeline
+inputs/        cached example forcings + carbon pools (2°), so the forward model runs
 doc/           architecture + a one-page description per operator (doc/operators/)
 tests/         smoke tests
 ```
@@ -39,9 +40,11 @@ tests/         smoke tests
 
 This repository is a curated, presentation-focused deliverable: the DGVM
 **scientific code** — operator kernels, the DGVM composition, and the forward /
-spin-up drivers — with no experiment-runner or scheduling layer. Out of scope by
-design: the Fortran-oracle comparison apparatus (maintained separately) and the
-real-data input datasets; the carbon cycle is a documented roadmap (below).
+spin-up drivers — with no experiment-runner or scheduling layer. Cached example
+inputs (2°) ship under `inputs/`, so the forward model runs without the raw-raster
+pipeline. Out of scope by design: the Fortran-oracle comparison apparatus
+(maintained separately) and the raw input rasters; the carbon cycle is a
+documented roadmap (below).
 
 ### Scientific scope (important)
 

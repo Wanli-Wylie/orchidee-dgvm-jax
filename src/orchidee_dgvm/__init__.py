@@ -4,7 +4,8 @@ Sub-packages
 ------------
 pft        : ORCHIDEE per-PFT tables and shared closures.
 operators  : the leaf vegetation-dynamics operator kernels (orchidee_fire, orchidee_kill, ...).
-dynamics   : the DGVM-STOMATE composition (``step``) plus the forward / spin-up drivers.
+dynamics   : the DGVM-STOMATE composition (``step``), the forward / spin-up
+             drivers, and the real-data input pipeline (forcing / pool regridding).
 
 Importing this top-level package is side-effect free; it does not pull in JAX.
 Import the sub-modules you need (e.g. ``orchidee_dgvm.dynamics.step``).

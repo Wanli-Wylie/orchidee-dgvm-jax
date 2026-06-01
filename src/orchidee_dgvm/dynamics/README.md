@@ -15,7 +15,11 @@ fire → kill('fire') → gap → kill('gap') → light → kill('light') → es
 | `step.py` | the DGVM composition itself — imports each leaf kernel (`orchidee_dgvm.operators.orchidee_<name>`) and threads the shared state across the 9 stages. `step(state, forcings) -> state` is the pure composition; it returns the final state. |
 | `forward.py` | forward driver — overwrites a handful of observable forcings with real WorldClim climate and runs one model day. |
 | `spinup.py` | spin-up driver — iterates the step to a vegetation-structure equilibrium. |
-| `forcing_real.py`, `pools_real.py`, `_pools_regrid_*.py` | the real-input pipeline (regrid + map observations onto `ChainState`); needs the `realdata` extra. |
+| `forcing_real.py`, `pools_real.py`, `_pools_regrid_*.py` | the real-data input pipeline — regrids WorldClim climate + observational carbon pools onto the model land vector. |
+
+The cached example inputs in `inputs/` let the forward driver run on the core
+deps alone (`jax`, `numpy`); the `realdata` extra (`rasterio`, …) is needed only
+to *rebuild* those caches from the raw rasters via `forcing_real.py` / `pools_real.py`.
 
 ## Shared state
 

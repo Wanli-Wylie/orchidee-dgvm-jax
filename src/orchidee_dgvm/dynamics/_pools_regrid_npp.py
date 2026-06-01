@@ -1,9 +1,9 @@
-"""Regrid MOD17A3HGF annual NPP onto the DGVM-STOMATE chain's land-cell vector.
+"""Regrid MOD17A3HGF annual NPP onto the DGVM-STOMATE dynamics land-cell vector.
 
 Host-local helper for the ORCHIDEE real-carbon pipeline. Averages the 290
 MODIS sinusoidal HDF4 tiles of 500 m annual Net Primary Productivity onto the
 same coarse global lat/lon land grid that ``forcing_real`` builds, so the
-regridded NPP aligns 1:1 with the chain's forcing vectors.
+regridded NPP aligns 1:1 with the boundary forcing vectors.
 
 Why pyhdf (not rasterio): the rasterio/GDAL wheel available on this host
 cannot open these MOD17A3HGF HDF4-EOS files (``RasterioIOError: ... not

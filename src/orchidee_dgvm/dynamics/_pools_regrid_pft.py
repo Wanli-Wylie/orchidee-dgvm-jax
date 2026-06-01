@@ -2,14 +2,14 @@
 
 Builds the ORCHIDEE ``veget_max`` boundary field (per land cell, the fractional
 area of each of ORCHIDEE's 13 PFTs, rows summing to ~1) from the ESA-CCI 300 m
-PFT-Map product, aligned onto the DGVM-STOMATE chain's land vector.
+PFT-Map product, aligned onto the DGVM-STOMATE dynamics land vector.
 
 Like ``forcing_real.py`` this is a committed *recipe*; the raw NetCDF is not
-redistributed (``chains/**/data/`` is git-ignored). Source product::
+redistributed (``data/`` is git-ignored). Source product::
 
     ESACCI-LC-L4-PFT-Map-300m-P1Y-2010-v2.0.8.nc
 
-expected at ``data_dir = chain/data/real_pools/landcover/``.
+expected at ``data_dir = data/real_pools/landcover/``.
 
 The product holds 15 fractional-cover variables (int8, 0-100 % cover) on a full
 global 0.00278 deg grid (lon=129600, lat=64800), one per NetCDF subdataset
@@ -21,7 +21,7 @@ global 0.00278 deg grid (lon=129600, lat=64800), one per NetCDF subdataset
 (BD = broadleaf deciduous, BE = broadleaf evergreen, ND = needleleaf deciduous,
 NE = needleleaf evergreen.) The full-resolution raster is ~8.4e9 px/var x 15, so
 each subdataset is read *decimated* with ``rasterio``'s ``Resampling.average``
-straight to the chain's coarse ``res_deg`` grid; % cover is divided by 100.
+straight to the coarse ``res_deg`` grid; % cover is divided by 100.
 
 The CCI raster is **north-up** (row 0 = +90 deg lat, negative transform e), so
 the read result is flipped to match ``forcing_real.build_grid``'s **south-up**
@@ -164,7 +164,7 @@ def _read_cover_at_land(
 
     Reads ``NETCDF:"<path>":<var>`` with ``Resampling.average`` straight to the
     coarse ``g["nlat"] x g["nlon"]`` grid, flips north-up -> south-up, divides
-    the 0-100 % cover by 100, and gathers the chain's land cells.
+    the 0-100 % cover by 100, and gathers the land cells.
     """
     import rasterio
     from rasterio.enums import Resampling
@@ -191,7 +191,7 @@ def regrid_pft(
     land_flat_index: np.ndarray,
     lat_pts: np.ndarray,
 ) -> dict[str, Any]:
-    """Regrid the CCI PFT map to ORCHIDEE ``veget_max`` on the chain land vector.
+    """Regrid the CCI PFT map to ORCHIDEE ``veget_max`` on the dynamics land vector.
 
     Parameters
     ----------

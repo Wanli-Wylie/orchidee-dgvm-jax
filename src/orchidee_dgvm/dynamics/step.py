@@ -1,23 +1,23 @@
-"""JAX side of the ORCHIDEE DGVM-STOMATE dynamics chain.
+"""JAX side of the ORCHIDEE DGVM-STOMATE dynamics composition.
 
-Routes shared state across leaf JAX atoms in chain order. This is NOT a
+Routes shared state across leaf JAX atoms in composition order. This is NOT a
 monolithic composer; it imports per-operator JAX atoms and orchestrates
-them at the chain level. If a leaf atom changes, the chain picks up the
+them at the composition level. If a leaf atom changes, the step picks up the
 change.
 
 Status: RUNNABLE. All seven unique leaf JAX atoms are present. The 9
 CALL sites route through these atoms via their typed ``Inputs`` / JIT
-entry points (``JITTED_OP``); the chain composes leaves rather than
+entry points (``JITTED_OP``); the step composes the operator kernels rather than
 re-implementing their bodies.
 
-The contract is `shared_state.md` (version 1.0). The shared state is a
+The contract is `state_contract.md` (version 1.0). The shared state is a
 dict-of-ndarrays keyed by the 32 ChainState field names declared in
-``dynamics/state.py`` (§1 of shared_state.md). At each stage the routing:
+``dynamics/state.py`` (§1 of state_contract.md). At each stage the routing:
 
   1. Slices the relevant ``Inputs`` fields out of the shared-state dict.
   2. Constructs the leaf's ``Inputs(...)`` dataclass.
   3. Invokes ``JITTED_OP(inputs, **static_args)`` with the mode-flag
-     bindings for the chain pilot regime (``ok_dgvm=True``,
+     bindings for the pilot regime (``ok_dgvm=True``,
      ``lpj_gap_const_mort=False``, ``ok_herbivores=False``,
      ``disable_fire=False``, ``spinup_analytic=False``;
      ``treat_expansion`` from the ``step()`` arg).
@@ -83,7 +83,7 @@ from orchidee_dgvm.dynamics.state import (
 jax.config.update("jax_enable_x64", True)  # mandatory float64
 
 # ---------------------------------------------------------------------------
-# Pilot-regime mode-flag bindings (shared_state.md §1.2)
+# Pilot-regime mode-flag bindings (state_contract.md §1.2)
 # ---------------------------------------------------------------------------
 
 _OK_DGVM = 1
@@ -92,7 +92,7 @@ _OK_HERBIVORES = 0
 _DISABLE_FIRE = 0
 _SPINUP_ANALYTIC = 0
 
-# Chain-wide cadence (per-day; `dt_days=1.0` is used for every leaf,
+# Per-day cadence (``dt_days=1.0`` is used for every leaf,
 # even establish — establish reads `dt / one_year` inside the body so a
 # per-day call produces 1/365 of the annual rate per invocation).
 _DT = 1.0
@@ -196,9 +196,9 @@ def _apply(
 ) -> dict[str, Any]:
     """Apply one leaf JAX op to `state`; return the post-stage state dict.
 
-    Each branch below slices the relevant Inputs from the chain state
-    and from the chain-wide inputs (`extra` carries the per-stage
-    bindings: chain inputs, mode flags, snapshot fields, and the
+    Each branch below slices the relevant Inputs from the composition state
+    and from the boundary forcings (`extra` carries the per-stage
+    bindings: boundary forcings, mode flags, snapshot fields, and the
     non-ChainState diagnostics threaded across stages — fire's `co2_fire`
     consumed by cover, gap's `mortality` consumed by establish).
 
@@ -231,14 +231,14 @@ def _apply(
         )
         out = _fire_jit(
             inputs,
-            probe_id="chain.fire",
+            probe_id="dgvm.fire",
             disable_fire_i=_DISABLE_FIRE,
             spinup_analytic_i=_SPINUP_ANALYTIC,
             ok_dgvm_i=_OK_DGVM,
             lpj_gap_const_mort_i=_LPJ_GAP_CONST_MORT,
         )
         # fire's `co2_fire` is a diagnostic (not in ChainState); thread it
-        # via the per-call `extra` carrier so cover can read it later.
+        # via the per-call `extra` carrier so the cover stage can read it.
         extra["co2_fire_diag"] = np.asarray(out.co2_fire)
         updates = _materialize_outputs(
             out, ("fireindex", "firelitter", "biomass", "ind",
@@ -269,7 +269,7 @@ def _apply(
         )
         out = _kill_jit(
             inputs,
-            probe_id=f"chain.{stage}",
+            probe_id=f"dgvm.{stage}",
             ok_dgvm_i=_OK_DGVM,
             lpj_gap_const_mort_i=_LPJ_GAP_CONST_MORT,
         )
@@ -305,12 +305,12 @@ def _apply(
         )
         out = _gap_jit(
             inputs,
-            probe_id="chain.gap",
+            probe_id="dgvm.gap",
             ok_dgvm_i=_OK_DGVM,
             lpj_gap_const_mort_i=_LPJ_GAP_CONST_MORT,
         )
         # gap's `mortality` (INTENT(out)) is a non-ChainState diagnostic
-        # threaded into establish via a kwarg, not via ChainState.
+        # threaded into establish via a kwarg, not via the state dict.
         extra["mortality_gap"] = np.asarray(out.mortality)
         updates = _materialize_outputs(out, ("biomass", "ind", "bm_to_litter"))
         return _merge(state, updates)
@@ -335,7 +335,7 @@ def _apply(
             veget_lastlight=_slice_f64(state, "veget_lastlight"),
             bm_to_litter=_slice_f64(state, "bm_to_litter"),
             # `mortality` is INTENT(inout) on F90 light but the body never
-            # writes to it (shared_state.md §5.4). Thread a zero array so
+            # writes to it (state_contract.md §5.4). Thread a zero array so
             # the leaf signature is satisfied; the output `mortality` is
             # discarded.
             mortality=jnp.zeros_like(_slice_f64(state, "ind")),
@@ -346,7 +346,7 @@ def _apply(
         )
         out = _light_jit(
             inputs,
-            probe_id="chain.light",
+            probe_id="dgvm.light",
             ok_dgvm_i=_OK_DGVM,
         )
         updates = _materialize_outputs(
@@ -391,7 +391,7 @@ def _apply(
         treat_expansion_i = int(bool(extra["treat_expansion"]))
         out = _establish_jit(
             inputs,
-            probe_id="chain.establish",
+            probe_id="dgvm.establish",
             ok_dgvm_i=_OK_DGVM,
             treat_expansion_i=treat_expansion_i,
             ok_herbivores_i=_OK_HERBIVORES,
@@ -411,7 +411,7 @@ def _apply(
             veget_cov_max=_slice_f64(state, "veget_cov_max"),
             height=_slice_f64(state, "height"),
         )
-        out = _crown_jit(inputs, probe_id="chain.crown")
+        out = _crown_jit(inputs, probe_id="dgvm.crown")
         updates = _materialize_outputs(out, ("cn_ind", "height"))
         return _merge(state, updates)
 
@@ -441,12 +441,12 @@ def _apply(
         )
         out = _cover_jit(
             inputs,
-            probe_id="chain.cover",
+            probe_id="dgvm.cover",
             ok_dgvm_i=_OK_DGVM,
         )
-        # cover does NOT write `lai` in the DGVM pilot (shared_state.md §5.2);
+        # cover does NOT write `lai` in the DGVM pilot (state_contract.md §5.2);
         # `co2_fire` is a non-ChainState diagnostic; both are dropped from
-        # the merge set.
+        # the merge.
         updates = _materialize_outputs(
             out, ("biomass", "litter", "carbon", "veget_cov_max",
                   "turnover_daily", "bm_to_litter", "co2_to_bm",
@@ -455,11 +455,11 @@ def _apply(
         )
         return _merge(state, updates)
 
-    raise ValueError(f"unknown chain stage: {stage!r}")
+    raise ValueError(f"unknown stage: {stage!r}")
 
 
 # ---------------------------------------------------------------------------
-# Chain routing
+# Composition routing
 # ---------------------------------------------------------------------------
 
 
@@ -480,11 +480,11 @@ def step(
 
     No sampling happens here. The real-forcing forward atom (``forward.py``)
     builds the entry dict from ``default_initial_state`` and overwrites the
-    observable forcings in ``chain_inputs`` with data-derived arrays before
-    calling this function.
+    observable forcings in the boundary forcings with data-derived arrays
+    before calling this function.
     """
-    # Cover needs a snapshot of `veget_cov_max` at chain entry (donor-
-    # weight basis for the dilution rescale; shared_state.md §5.2).
+    # Cover needs a snapshot of `veget_cov_max` at entry (donor-
+    # weight basis for the dilution rescale; state_contract.md §5.2).
     veget_cov_max_old = np.array(state["veget_cov_max"], copy=True)
 
     # Cross-stage carrier — diagnostics threaded between stages that are

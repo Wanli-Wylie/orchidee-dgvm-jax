@@ -1,15 +1,15 @@
-"""Atom: ORCHIDEE DGVM-STOMATE dynamics chain (JAX) spun up to equilibrium on real climate.
+"""Atom: ORCHIDEE DGVM-STOMATE dynamics (JAX) spun up to equilibrium on real climate.
 
-The forward atom ``forward.py`` runs the chain for a single model day; its
-biomass map is near-uniform because prognostic state is synthetic-init and one
-``step`` call = one model day. This atom removes that limitation: it iterates
-the chain to a STEADY STATE under constant real-climate forcing, then lands the
-equilibrium state for mapping plus the relaxation TRAJECTORY for a time-series
-plot.
+The forward atom ``forward.py`` runs the DGVM-STOMATE composition for a single
+model day; its biomass map is near-uniform because prognostic state is
+synthetic-init and one ``step`` call = one model day. This atom removes that
+limitation: it iterates the step to a STEADY STATE under constant real-climate
+forcing, then lands the equilibrium state for mapping plus the relaxation
+TRAJECTORY for a time-series plot.
 
 How the loop closes
 -------------------
-``shared_state.md`` §3-§4: the chain is shape-preserving — ``step`` takes
+``state_contract.md`` §3-§4: the step is shape-preserving — ``step`` takes
 a dict of the 32 ChainState fields and returns the final ChainState as a dict
 of the *same* 32 fields, shapes, and dtypes. So the return of ``step`` is a
 valid entry ``state`` for the next call; feeding cover → entry closes the loop
@@ -27,7 +27,7 @@ deliverable here.
 
 Climate sensitivity caveat
 --------------------------
-This chain is the DGVM vegetation-dynamics part only (fire/kill/gap/light/
+The DGVM-STOMATE composition covers vegetation dynamics only (fire/kill/gap/light/
 establish/crown/cover); it has NO photosynthesis/NPP module (``gpp_daily`` /
 ``npp_longterm`` are prescribed synthetic state, not computed from radiation).
 Real climate enters only through the establishment gate (``precip_annual``,
@@ -76,7 +76,7 @@ def run(
     conv_tol: float = 1e-4,
     data_dir: str | None = None,
 ) -> dict[str, Any]:
-    """Spin the chain up to equilibrium on real climate; land state + trajectory.
+    """Spin the DGVM-STOMATE composition up to equilibrium on real climate; land state + trajectory.
 
     Returns the final (equilibrium) ChainState (32 fields, keyed by
     ``_STATE_FIELDS`` names) plus the ``grid`` sidecar and a ``trajectory``

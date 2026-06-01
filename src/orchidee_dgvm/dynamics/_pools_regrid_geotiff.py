@@ -2,9 +2,9 @@
 
 Host-local helper (analogous to ``forcing_real``): regrids two committed-recipe,
 uncommitted-bytes GeoTIFF carbon products onto the SAME land-cell vector the
-DGVM-STOMATE chain uses, aligned to ``forcing_real``'s land index. The returned
+DGVM-STOMATE dynamics uses, aligned to ``forcing_real``'s land index. The returned
 arrays are shape ``(npts,)`` in C-order over ``land_flat_index`` — directly
-co-indexable with every forcing the chain consumes.
+co-indexable with every forcing the step consumes.
 
 Two products, both reduced to **gC/m²**:
 
@@ -20,7 +20,7 @@ PRODUCT 2 — Soil organic carbon (SoilGrids 2.0, OCS 0–30 cm, 5000 m), in the
   ``Resampling.average``) before the same lat/lon block-average. Stored int16
   carries a ×10 scale → t/ha; 1 t/ha = 100 gC/m².
 
-Grid contract (shared with the chain, guarantees npts alignment)::
+Grid contract (shared with the dynamics package, guarantees npts alignment)::
 
     from orchidee_dgvm.dynamics import forcing_real
     g = forcing_real.build_grid(res_deg)

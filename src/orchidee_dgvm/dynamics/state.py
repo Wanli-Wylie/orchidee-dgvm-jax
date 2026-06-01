@@ -1,12 +1,12 @@
-"""Shared-state schema for the ORCHIDEE DGVM-STOMATE dynamics chain.
+"""Shared-state schema for the ORCHIDEE DGVM-STOMATE dynamics composition.
 
-Authors the shared-state schema: the chain stage list, what fields flow
-into the chain at entry, what passes between stages, what exits as the
-final state. Both ``step.py`` and downstream chain consumers use this
+Authors the shared-state schema: the stage list, what fields flow
+into the step at entry, what passes between stages, what exits as the
+final state. Both ``step.py`` and downstream consumers use this
 schema.
 
-The contract is `shared_state.md` (version 1.0). This module implements
-its §1 (32-field ChainState), and the deterministic chain-entry draw.
+The contract is `state_contract.md` (version 1.0). This module implements
+its §1 (32-field ChainState), and the deterministic initial-state draw.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import numpy as np
 
 
 # ---------------------------------------------------------------------------
-# Chain structure
+# Composition structure
 # ---------------------------------------------------------------------------
 
 STAGES: tuple[str, ...] = (
@@ -42,7 +42,7 @@ correspond to a leaf atom under ``orchidee_dgvm.operators``."""
 
 
 # ---------------------------------------------------------------------------
-# Dimensional constants (must match the leaf operators and shared_state.md).
+# Dimensional constants (must match the leaf operators and state_contract.md).
 # ---------------------------------------------------------------------------
 
 NVM = 13
@@ -66,15 +66,15 @@ ISTRUCT_ABOVE = 0
 
 
 # ---------------------------------------------------------------------------
-# Shared-state schema — 32-field ChainState (shared_state.md §1).
+# Shared-state schema — 32-field ChainState (state_contract.md §1).
 #
-# Field declaration order matches shared_state.md §1 row order (1..32):
+# Field declaration order matches state_contract.md §1 row order (1..32):
 # the §1 canonical layout for the entry-state dataclass.
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
 class ChainState:
-    """Shape-correct, dtype-correct chain-entry state (shared_state.md §1).
+    """Shape-correct, dtype-correct initial state (state_contract.md §1).
 
     All array fields are numpy ndarrays (host-side). ``step.py``
     converts them with ``jnp.asarray(...)`` on the kernel side; this
@@ -148,8 +148,8 @@ class ChainState:
 
 
 # Tuple of the 32 ChainState field names in declared (§1) order. Used
-# by `_entry_state_to_dict` and by callers that need the dataclass
-# field set excluding bookkeeping scalars.
+# by `_entry_state_to_dict` and by callers that need the dataclass field
+# set excluding bookkeeping scalars.
 _STATE_FIELDS: tuple[str, ...] = (
     "PFTpresent", "senescence",
     "RIP_time", "age", "when_growthinit", "everywhere",
@@ -166,17 +166,16 @@ assert len(_STATE_FIELDS) == 32
 
 
 # ---------------------------------------------------------------------------
-# Deterministic chain-entry draw.
+# Deterministic initial-state draw.
 #
 # Convention notes:
 #   * RNG uses `numpy.random.default_rng(seed)` directly (no "+2000"
-#     offset). This keeps the entry-state stream decoupled from forcings.
+#     offset). This keeps the initial-state stream decoupled from forcings.
 #   * Returns a ChainState dataclass instance; forcings and
 #     PFT-table closures live in ChainInputs and are supplied by
 #     step, not by this module.
 #   * `treat_expansion` is accepted for API symmetry with step
-#     but does NOT affect the draw (it is a chain-mode flag, not a
-#     state field).
+#     but does NOT affect the draw (it is a mode flag, not a state field).
 # ---------------------------------------------------------------------------
 
 def default_initial_state(
@@ -184,7 +183,7 @@ def default_initial_state(
     npts: int,
     treat_expansion: bool,
 ) -> ChainState:
-    """Deterministic chain-entry state from ``(seed, npts, treat_expansion)``.
+    """Deterministic initial state from ``(seed, npts, treat_expansion)``.
 
     A fresh ``numpy.random.default_rng(seed)`` per call (no shared RNG
     state across draws). Same ``seed`` and ``npts`` produces bit-identical
@@ -362,16 +361,16 @@ def _entry_state_to_dict(entry: ChainState) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Chain-input forcings (canonical, single source of truth)
+# Boundary forcings (canonical, single source of truth)
 #
 # Boundary conditions threaded into the leaf kernels' INTENT(in) ports
 # that live OUTSIDE ChainState (forcings, soil topology, last-year
-# memory, neighbour wrap). All chain consumers MUST import and call this
+# memory, neighbour wrap). All consumers MUST import and call this
 # function — do not redefine it; independently redrawn forcings cause
 # silent divergence across stages.
 #
 # RNG seed offset is `+2000` to decouple the forcings RNG stream from
-# the entry-state RNG.
+# the initial-state RNG.
 # ---------------------------------------------------------------------------
 
 
@@ -389,16 +388,15 @@ def _neighbours_fortran_1based(npts: int, nbneighb: int = NBNEIGHB) -> np.ndarra
 
 
 def default_forcings(seed: int, npts: int) -> dict[str, np.ndarray]:
-    """Deterministic chain boundary forcings keyed by ``(seed, npts)``.
+    """Deterministic boundary forcings keyed by ``(seed, npts)``.
 
     Returns a dict containing all forcings, topology, and last-year
-    memory the chain needs beyond the ChainState.
+    memory the step needs beyond the ChainState.
 
     RNG seed offset ``+2000`` keeps this stream decoupled from the
-    entry-state RNG (which uses ``seed`` directly). RNG call ORDER is
+    initial-state RNG (which uses ``seed`` directly). RNG call ORDER is
     canonical here; all consumers must rely on this function rather
-    than redrawing, otherwise stage outputs will diverge across the
-    chain.
+    than redrawing, otherwise stage outputs will diverge across stages.
     """
     rng = np.random.default_rng(int(seed) + 2000)
 

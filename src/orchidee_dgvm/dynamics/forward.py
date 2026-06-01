@@ -1,14 +1,14 @@
-"""Atom: ORCHIDEE DGVM-STOMATE dynamics chain (JAX) as a forward model on real climate.
+"""Atom: ORCHIDEE DGVM-STOMATE dynamics (JAX) as a forward model on real climate.
 
-Builds the synthetic entry state + boundary forcings, OVERWRITES only the 5
+Builds the synthetic initial state + boundary forcings, OVERWRITES only the 5
 observable forcings with WorldClim-derived arrays (shape/dtype asserted), and
-routes through ``step`` — the pure-composition chain step.
+routes through ``step`` — the pure-composition step.
 
 This is a FORWARD run. Coordinates ride in the returned ``grid`` output,
 never in a schema.
 
 Prerequisite: WorldClim tiles (or a prebuilt forcing npz) in ``data_dir``
-(default ``chain/data/``). See ``forcing_real.py`` — its ``load_or_build``
+(default ``data/``). See ``forcing_real.py`` — its ``load_or_build``
 raises with the fetch recipe if absent.
 """
 
@@ -45,7 +45,7 @@ def build_real_inputs(
     real_pools: bool = False,
     pools_dir: str | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
-    """Build the chain entry state, boundary forcings, and grid sidecar.
+    """Build the initial state, boundary forcings, and grid sidecar.
 
     Returns ``(state, chain_inputs, grid)``:
 
@@ -120,7 +120,7 @@ def run(
     real_pools: bool = False,
     pools_dir: str | None = None,
 ) -> dict[str, Any]:
-    """Drive the chain on real WorldClim climate — a single model day.
+    """Drive the DGVM-STOMATE composition on real WorldClim climate — a single model day.
 
     Returns the final ChainState (32 fields, keyed by ``_STATE_FIELDS`` names)
     plus a ``grid`` sidecar dict (lat/lon edges + per-cell coordinates + the
@@ -132,7 +132,7 @@ def run(
     (which ``jax.jit`` unrolls) and moots the geographically-wrong synthetic
     ``neighbours`` stencil.
 
-    This is one chain call = one model day. For the equilibrium (spin-up)
+    This is one ``step`` call = one model day. For the equilibrium (spin-up)
     experiment that iterates this to a steady state, see ``spinup.py``.
     """
     state, chain_inputs, grid = build_real_inputs(
