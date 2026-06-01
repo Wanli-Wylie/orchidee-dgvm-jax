@@ -22,7 +22,8 @@ forward model on real climate.
 src/orchidee_dgvm/
   pft/         ORCHIDEE per-PFT tables + shared closures
   operators/   leaf operator kernels, one module each (orchidee_fire.py, orchidee_kill.py, …)
-  dynamics/    the DGVM composition (`step`) + forward/spin-up drivers + real-input pipeline
+  dynamics/    the DGVM composition (`step`) + init wiring (`setup`) + forward/spin-up drivers
+  preprocessing/  real-data ingestion — regrids WorldClim climate + carbon pools (`realdata` extra)
 inputs/        cached example forcings + carbon pools (2°), so the forward model runs
 doc/           architecture + a one-page description per operator (doc/operators/)
 tests/         smoke tests

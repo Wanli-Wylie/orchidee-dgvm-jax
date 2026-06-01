@@ -22,7 +22,7 @@ PRODUCT 2 — Soil organic carbon (SoilGrids 2.0, OCS 0–30 cm, 5000 m), in the
 
 Grid contract (shared with the dynamics package, guarantees npts alignment)::
 
-    from orchidee_dgvm.dynamics import forcing_real
+    from orchidee_dgvm.preprocessing import forcing_real
     g = forcing_real.build_grid(res_deg)
     land_flat_index, lat_pts, lon_pts = forcing_real._land_index(g)
 
@@ -32,7 +32,7 @@ Run env (from repo root)::
 
     uv run --no-project --with rasterio --with numpy \
         --with global_land_mask python \
-        -m orchidee_dgvm.dynamics._pools_regrid_geotiff
+        -m orchidee_dgvm.preprocessing._pools_regrid_geotiff
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ from typing import Any
 
 import numpy as np
 
-from orchidee_dgvm.dynamics import forcing_real
+from orchidee_dgvm.preprocessing import forcing_real
 
 # Biomass: uint16 carries a ×10 scale (stored/10 = Mg C/ha). Values at/near the
 # uint16 ceiling are fill — none observed in this product (max ~2585), but we

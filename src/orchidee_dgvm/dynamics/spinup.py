@@ -54,7 +54,7 @@ from typing import Any
 import numpy as np
 
 from orchidee_dgvm.dynamics.step import step
-from orchidee_dgvm.dynamics.forward import build_real_inputs
+from orchidee_dgvm.dynamics.setup import build_real_inputs
 
 
 def _global_totals(state: dict[str, Any]) -> tuple[float, float, float]:

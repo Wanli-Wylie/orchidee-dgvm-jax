@@ -19,7 +19,7 @@ Run env (from repo root)::
 
     uv run --no-project --with pyhdf --with pyproj \
         --with numpy --with global_land_mask python \
-        -m orchidee_dgvm.dynamics._pools_regrid_npp
+        -m orchidee_dgvm.preprocessing._pools_regrid_npp
 """
 
 from __future__ import annotations
@@ -161,7 +161,7 @@ def regrid_npp(
 
 
 if __name__ == "__main__":
-    from orchidee_dgvm.dynamics import forcing_real
+    from orchidee_dgvm.preprocessing import forcing_real
 
     DATA_DIR = (
         Path(__file__).resolve().parent / "data" / "real_pools" / "mod17"

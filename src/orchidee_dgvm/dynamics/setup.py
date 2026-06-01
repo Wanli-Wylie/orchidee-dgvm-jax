@@ -1,6 +1,6 @@
 """Run setup: assemble the model's initial state, boundary forcings, and grid.
 
-The *initialization* step shared by the experiment drivers. It takes the
+The *initialization* step shared by the forward / spin-up drivers. It takes the
 synthetic, seeded defaults from ``dynamics.state`` (``default_initial_state`` +
 ``default_forcings``) and overlays real observations from
 ``orchidee_dgvm.preprocessing``:
@@ -13,7 +13,7 @@ synthetic, seeded defaults from ``dynamics.state`` (``default_initial_state`` +
 
 Overlays assert exact shape+dtype parity with the synthetic ports — a mismatch
 raises, never silently broadcasts. The ``(state, forcings)`` pair it returns is
-exactly what ``dynamics.step`` / ``dynamics.integrate`` consume; the ``grid``
+exactly what ``dynamics.step`` consumes; the ``grid``
 sidecar is analysis-layer only (lat/lon coords for mapping), never a schema field.
 
 This is the single place the model is wired to real data; both ``forward`` and

@@ -46,8 +46,8 @@ from typing import Any
 
 import numpy as np
 
-from orchidee_dgvm.dynamics import forcing_real
-from orchidee_dgvm.dynamics import (
+from orchidee_dgvm.preprocessing import forcing_real
+from orchidee_dgvm.preprocessing import (
     _pools_regrid_geotiff as _geotiff,
     _pools_regrid_npp as _npp,
     _pools_regrid_pft as _pft,
