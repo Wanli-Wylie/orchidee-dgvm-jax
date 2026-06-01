@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.phenology.sampler",
+  "callable": "orchidee_dgvm.operators.phenology.sampler:run",
+  "description": "Deterministic seeded sampler for ORCHIDEE STOMATE phenology: emits one populated input port surface (19 payload ports + scalar header dt + last_ts_year_int) as a single npz dict-of-ndarrays artifact. Mode binding selected by mode_index in {0, 1} — toggles last_ts_year_int (the source LastTsYear flag at stomate_phenology.f90:435)."
+}

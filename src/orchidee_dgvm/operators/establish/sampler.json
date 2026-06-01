@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.establish.sampler",
+  "callable": "orchidee_dgvm.operators.establish.sampler:run",
+  "description": "Deterministic seeded sampler for ORCHIDEE STOMATE establish: emits one populated input port surface (24 payload ports + scalar header) as a single npz dict-of-ndarrays artifact. Mode binding selected by mode_index in {0..3} per the contract-stress-test round-001 closed-G _MODES table (p01..p04)."
+}

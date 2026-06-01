@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.stomate_lcchange.jax_op",
+  "callable": "orchidee_dgvm.operators.stomate_lcchange.jax_op:run",
+  "description": "JAX rewrite of ORCHIDEE STOMATE lcchange_main, source-faithful translation of stomate_lcchange.f90:76-376. Internally re-derives the draw from (seed, npts, mode_index) via the sibling sampler atom, then runs the JIT-compiled op. The operator has NO discrete mode flag; mode_index is threaded through for atom-contract symmetry (canonical Execution holds it at 0). Returns the 26 ports (6 INTENT(out) + 20 INTENT(inout)) as separate ndarray outputs in the round-002 probe's stdout-emission order."
+}

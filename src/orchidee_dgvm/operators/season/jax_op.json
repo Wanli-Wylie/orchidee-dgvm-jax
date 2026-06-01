@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.season.jax_op",
+  "callable": "orchidee_dgvm.operators.season.jax_op:run",
+  "description": "JAX rewrite of ORCHIDEE STOMATE season, source-faithful translation of stomate_season.f90:168-1478 with the embedded downward_solar_flux helper at solar.f90:288-596. Internally re-derives the draw from (seed, npts, mode_index) via the sibling sampler atom, then runs the JIT-compiled op. Returns the 39 INTENT(inout) + INTENT(out) ports as separate ndarray outputs in the round-002 probe's stdout-emission order. last_ts_year is a TRACED mode flag dispatched via lax.cond; mode_index selects the (False, True) toggle."
+}

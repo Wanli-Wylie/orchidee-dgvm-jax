@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.dgvm_stomate.oracle",
+  "callable": "orchidee_dgvm.chain.oracle:run",
+  "description": "Fortran oracle for the ORCHIDEE DGVM-STOMATE chain. Subprocesses build/oracle_chain (built from the workbench bundle) and parses marker-delimited per-stage state from stdout into a dict matching jax_route's output shape. Depends on the workbench bundle being constructed (see WORKBENCH.md) and on the sampler's per-stage field schema being populated. See chains/orchidee/dgvm_stomate/README.md."
+}

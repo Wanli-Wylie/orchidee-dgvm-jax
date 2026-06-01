@@ -1,0 +1,39 @@
+{
+  "name": "orchidee-dgvm-stomate-chain-accel-ratio",
+  "description": "ACCELERATION (ratio regime) of the ORCHIDEE DGVM-STOMATE chain: the Fortran->JAX speedup. Two timing Steps per point -- the Fortran oracle baseline (bench_oracle) and the JAX route (bench_jax) -- over the SAME grid as orchidee-dgvm-stomate-chain-equivalence (seed in {0,1,2,3}, npts in {2,3,4,6}, treat_expansion=true), so the benchmarked workload is exactly the one already proven numerically equivalent. Correctness is therefore a precondition imported from the equivalence run, never re-decided here (research/refactoring-performance-measurement memo 04 sec5). Each Step lands its full per-rep timing sample vector as JSON; analysis/perf.py forms the per-point ratio T_fortran/T_jax with a bootstrap CI and the geometric-mean suite speedup. The '-accel-ratio' suffix records the experiment kind (vs '-equivalence' / '-forward'). Host-local prerequisite for the oracle Step: the workbench-built build/oracle_chain binary (bench_oracle raises with the recipe if absent).",
+  "parameters": {
+    "seed":            [0, 1, 2, 3],
+    "npts":            [2, 3, 4, 6],
+    "treat_expansion": [true]
+  },
+  "steps": [
+    {
+      "name": "oracle_bench",
+      "atom": "orchidee.dgvm_stomate.bench_oracle",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "treat_expansion": "$param.treat_expansion",
+        "n_warmup": 1,
+        "n_reps": 10
+      },
+      "outputs": {
+        "timing": {"format": "json"}
+      }
+    },
+    {
+      "name": "jax_bench",
+      "atom": "orchidee.dgvm_stomate.bench_jax",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "treat_expansion": "$param.treat_expansion",
+        "n_warmup": 2,
+        "n_reps": 30
+      },
+      "outputs": {
+        "timing": {"format": "json"}
+      }
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "orchidee-dgvm-stomate-chain-realforce-forward",
+  "description": "ORCHIDEE DGVM-STOMATE chain (JAX) as a FORWARD MODEL on real WorldClim climate. A single Step (no oracle — this is a forward run, not a differential equivalence test): it drives the chain at the land cells of a 2-degree global lat/lon grid with 5 real-data forcings (precip_annual, gdd0, t2m_daily, t2m_min_daily, resolution); all prognostic ChainState stays synthetic-seeded (see research/orchidee-chain-real-input-geomap/05-feasibility-poc.md). Lands the entry + 9 stage snapshots + the grid sidecar. The world map is produced by analysis/geomap.py over these landed artifacts (coordinates, tolerance, and plotting are analysis concerns, never schema fields). Host-local prerequisite: the WorldClim tiles — see chains/orchidee/dgvm_stomate/forcing_real.py, which raises with the fetch recipe if absent. This is the project's first non-equivalence Execution: the '-forward' purpose suffix (vs '-equivalence') is the only place the experiment kind is recorded.",
+  "parameters": {
+    "seed": [0],
+    "res_deg": [2.0],
+    "treat_expansion": [false]
+  },
+  "steps": [
+    {
+      "name": "jax_real",
+      "atom": "orchidee.dgvm_stomate.jax_route_real",
+      "bind": {
+        "seed": "$param.seed",
+        "res_deg": "$param.res_deg",
+        "treat_expansion": "$param.treat_expansion"
+      },
+      "outputs": {
+        "entry":               {"format": "npz"},
+        "stage_00_fire":       {"format": "npz"},
+        "stage_01_kill_fire":  {"format": "npz"},
+        "stage_02_gap":        {"format": "npz"},
+        "stage_03_kill_gap":   {"format": "npz"},
+        "stage_04_light":      {"format": "npz"},
+        "stage_05_kill_light": {"format": "npz"},
+        "stage_06_establish":  {"format": "npz"},
+        "stage_07_crown":      {"format": "npz"},
+        "stage_08_cover":      {"format": "npz"},
+        "grid":                {"format": "npz"}
+      }
+    }
+  ]
+}

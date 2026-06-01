@@ -1,0 +1,63 @@
+{
+  "name": "orchidee-cover-equivalence",
+  "description": "ORCHIDEE STOMATE cover: JAX vs locally built Fortran oracle, per-port differential on the 15 INTENT(inout) ports. Schedules the JAX and oracle atoms over a (seed, npts, mode_index) grid; each Step lands the ports as separate npz artifacts. Tolerance and pass/fail are caller-supplied to an analysis function. The four mode_index arms rotate (ok_dgvm, delta-stress): balanced (steady-state), donor-heavy (some PFTs scaled down), recipient-heavy (some PFTs scaled up), and the ok_dgvm=0 no-op arm.",
+  "parameters": {
+    "seed":       [0, 1, 2, 3],
+    "npts":       [1, 4, 16],
+    "mode_index": [0, 1, 2, 3]
+  },
+  "steps": [
+    {
+      "name": "jax",
+      "atom": "orchidee.cover.jax_op",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "mode_index": "$param.mode_index"
+      },
+      "outputs": {
+        "lai":                {"format": "npz"},
+        "litter":             {"format": "npz"},
+        "carbon":             {"format": "npz"},
+        "biomass":            {"format": "npz"},
+        "veget_cov_max":      {"format": "npz"},
+        "turnover_daily":     {"format": "npz"},
+        "bm_to_litter":       {"format": "npz"},
+        "co2_to_bm":          {"format": "npz"},
+        "co2_fire":           {"format": "npz"},
+        "resp_hetero":        {"format": "npz"},
+        "resp_hetero_litter": {"format": "npz"},
+        "resp_hetero_soil":   {"format": "npz"},
+        "resp_maint":         {"format": "npz"},
+        "resp_growth":        {"format": "npz"},
+        "gpp_daily":          {"format": "npz"}
+      }
+    },
+    {
+      "name": "oracle",
+      "atom": "orchidee.cover.oracle",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "mode_index": "$param.mode_index"
+      },
+      "outputs": {
+        "lai":                {"format": "npz"},
+        "litter":             {"format": "npz"},
+        "carbon":             {"format": "npz"},
+        "biomass":            {"format": "npz"},
+        "veget_cov_max":      {"format": "npz"},
+        "turnover_daily":     {"format": "npz"},
+        "bm_to_litter":       {"format": "npz"},
+        "co2_to_bm":          {"format": "npz"},
+        "co2_fire":           {"format": "npz"},
+        "resp_hetero":        {"format": "npz"},
+        "resp_hetero_litter": {"format": "npz"},
+        "resp_hetero_soil":   {"format": "npz"},
+        "resp_maint":         {"format": "npz"},
+        "resp_growth":        {"format": "npz"},
+        "gpp_daily":          {"format": "npz"}
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.gap.jax_op",
+  "callable": "orchidee_dgvm.operators.gap.jax_op:run",
+  "description": "JAX rewrite of ORCHIDEE STOMATE gap, vendored from round-005 DGVM-chain composer's _gap_full_state leaf (jax_composer.py:901-1029) with chain-state plumbing replaced by a standalone Inputs/Outputs pair. Internally re-derives the draw from (seed, npts, mode_index) via the sibling sampler atom, then runs the JIT-compiled op. Returns the 4 output ports (mortality INTENT(out) + biomass/ind/bm_to_litter INTENT(inout)) as separate ndarray outputs in probe stdout order."
+}

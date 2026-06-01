@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.crown.oracle",
+  "callable": "orchidee_dgvm.operators.crown.oracle:run",
+  "description": "Locally built Fortran oracle for ORCHIDEE STOMATE crown (probe_crown.F90, no separate stubs — the in-file ipslerr_stub satisfies the one external call). One subprocess per call: derive the same draw via the sibling sampler, wire-encode (ascii_only_stdin), invoke build/oracle_crown, parse marker-delimited stdout. Returns the 2 actually-mutated ports (cn_ind, height) reshaped column-major to match the JAX op's port surface."
+}

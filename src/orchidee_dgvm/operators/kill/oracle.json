@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.kill.oracle",
+  "callable": "orchidee_dgvm.operators.kill.oracle:run",
+  "description": "Locally built Fortran oracle for ORCHIDEE STOMATE kill (probe_kill.F90, no stubs). One subprocess per call: derive the same draw via the sibling sampler, wire-encode (ascii_only_stdin), invoke build/oracle_kill, parse marker-delimited stdout. Returns the 14 INTENT(inout) ports reshaped column-major to match the JAX op's port surface; the probe's trailing conservation_residual scalar is discarded."
+}

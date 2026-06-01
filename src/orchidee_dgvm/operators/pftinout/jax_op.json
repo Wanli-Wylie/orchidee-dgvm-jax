@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.pftinout.jax_op",
+  "callable": "orchidee_dgvm.operators.pftinout.jax_op:run",
+  "description": "JAX rewrite of ORCHIDEE STOMATE pftinout, source-faithful translation of lpj_pftinout.f90:128-485. Internally re-derives the draw from (seed, npts, mode_index) via the sibling sampler atom, then runs the JIT-compiled op (treat_expansion_i traced; one compiled body covers both arms via lax.cond). Returns the 16 INTENT(out)+INTENT(inout) ports as separate ndarray outputs in the round-002 probe's stdout-emission order; LOGICAL ports cast to float64 (1.0/0.0) for the oracle differential surface."
+}

@@ -1,0 +1,49 @@
+{
+  "name": "orchidee-prescribe-equivalence",
+  "description": "ORCHIDEE STOMATE prescribe: JAX vs locally built Fortran oracle, per-port differential. Schedules the JAX and oracle atoms over a (seed, npts, mode_index) grid; each Step lands the 8 INTENT(inout) ports as separate npz artifacts. Tolerance and pass/fail are caller-supplied to an analysis function.",
+  "parameters": {
+    "seed":       [0, 1, 2, 3],
+    "npts":       [1, 4, 16, 64],
+    "mode_index": [0, 1, 2, 3]
+  },
+  "steps": [
+    {
+      "name": "jax",
+      "atom": "orchidee.prescribe.jax_op",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "mode_index": "$param.mode_index"
+      },
+      "outputs": {
+        "PFTpresent":      {"format": "npz"},
+        "everywhere":      {"format": "npz"},
+        "when_growthinit": {"format": "npz"},
+        "biomass":         {"format": "npz"},
+        "leaf_frac":       {"format": "npz"},
+        "ind":             {"format": "npz"},
+        "cn_ind":          {"format": "npz"},
+        "co2_to_bm":       {"format": "npz"}
+      }
+    },
+    {
+      "name": "oracle",
+      "atom": "orchidee.prescribe.oracle",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "mode_index": "$param.mode_index"
+      },
+      "outputs": {
+        "PFTpresent":      {"format": "npz"},
+        "everywhere":      {"format": "npz"},
+        "when_growthinit": {"format": "npz"},
+        "biomass":         {"format": "npz"},
+        "leaf_frac":       {"format": "npz"},
+        "ind":             {"format": "npz"},
+        "cn_ind":          {"format": "npz"},
+        "co2_to_bm":       {"format": "npz"}
+      }
+    }
+  ]
+}

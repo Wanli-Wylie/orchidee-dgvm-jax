@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.fire.oracle",
+  "callable": "orchidee_dgvm.operators.fire.oracle:run",
+  "description": "Locally built Fortran oracle for ORCHIDEE STOMATE fire (probe_fire.F90 + defprec / ioipsl_para / xios_orchidee stubs). One subprocess per call: derive the same draw via the sibling sampler, wire-encode (argv_binary_ascii_header: ASCII header on stdin + binary Float64 STREAM payload tempfile on argv[1]), invoke build/oracle_fire, parse marker-delimited stdout. Returns the 9 output ports reshaped column-major to match the JAX op's port surface."
+}

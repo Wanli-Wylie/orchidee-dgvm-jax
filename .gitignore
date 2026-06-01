@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+
+# venv / uv
+.venv/
+
+# tooling caches
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# OS
+.DS_Store
+
+# Non-redistributable inputs and large run outputs — never commit
+**/data/
+runs/
+
+# Fortran build apparatus (deferred increment; binaries/bundles not committed)
+**/build/
+*.bundle

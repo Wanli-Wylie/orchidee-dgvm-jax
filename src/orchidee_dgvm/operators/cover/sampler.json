@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.cover.sampler",
+  "callable": "orchidee_dgvm.operators.cover.sampler:run",
+  "description": "Deterministic seeded sampler for ORCHIDEE STOMATE cover (the DGVM dilution-rescale step). Emits one populated input port surface (3 INTENT(in) + 15 INTENT(inout) payload ports + scalar header + registry-staged natural-PFT table) as a single npz dict-of-ndarrays artifact. Mode binding selected by mode_index in {0..3} per the cover _MODES rotation (arm_dgvm_balanced, arm_dgvm_donor_heavy, arm_dgvm_recip_heavy, arm_static_no_op)."
+}

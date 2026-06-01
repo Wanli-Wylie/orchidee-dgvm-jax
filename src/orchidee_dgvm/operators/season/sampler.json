@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.season.sampler",
+  "callable": "orchidee_dgvm.operators.season.sampler:run",
+  "description": "Deterministic seeded sampler for ORCHIDEE STOMATE season: emits one populated input port surface (14 INTENT(in) array ports + 37 INTENT(inout) array ports + scalars dt/julian_diff/tau_longterm/last_ts_year) as a single npz dict-of-ndarrays artifact. Mode binding selected by mode_index in {0,1} (LastTsYear toggle). Pinned axes nvm=13, nslm=11, nparts=8, nelements=1; npts is the free spatial axis."
+}

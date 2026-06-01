@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.establish.jax_op",
+  "callable": "orchidee_dgvm.operators.establish.jax_op:run",
+  "description": "JAX rewrite of ORCHIDEE STOMATE establish, source-faithful translation of lpj_establish.f90:100-801. Internally re-derives the draw from (seed, npts, mode_index) via the sibling sampler atom, then runs the JIT-compiled op. Returns the 9 INTENT(inout) ports as separate ndarray outputs in the round-002 probe's stdout-emission order."
+}

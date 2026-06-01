@@ -1,0 +1,27 @@
+{
+  "name": "orchidee-dgvm-stomate-chain-backend-scaling",
+  "description": "Schedule the JAX route benchmark (bench_jax) over a backend x npts ladder so a later analysis function can plot absolute throughput (cells/s) on the named hardware for each backend. JAX selects its backend at process start (env JAX_PLATFORMS / the installed wheel), and the runner executes a whole Execution grid in ONE process, so this Execution is a parameterized FAMILY to be launched once per backend: run it with a Run parameter_override pinning backend to a single value and the matching process env (JAX_PLATFORMS=cpu for backend=cpu; the CUDA wheel / unset for backend=gpu). The backend parameter is bound into bench_jax purely as a guard+label: bench_jax verifies the live jax.default_backend() matches the requested value and fails loudly on mismatch, so a mislaunched process can never record CPU numbers under a gpu label. Each Step lands its full per-rep timing sample vector plus the environment fingerprint (backend, device_kind, device_count, jax_version, x64 dtype) as JSON. treat_expansion=false (true unrolls establish's per-cell loop under jax.jit and compiles very slowly at scale). Timing basis: bench_jax currently times route_chain end-to-end including the device->host materialization (route_chain returns host numpy); a compute-only timing basis is a documented follow-up (see report note). This Execution carries no tolerance or pass/fail; throughput is a derived view computed downstream by analysis/perf.py:scaling_table.",
+  "parameters": {
+    "backend":         ["cpu", "gpu"],
+    "seed":            [0],
+    "npts":            [16, 64, 256, 1024, 4096, 16384],
+    "treat_expansion": [false]
+  },
+  "steps": [
+    {
+      "name": "jax_bench",
+      "atom": "orchidee.dgvm_stomate.bench_jax",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "treat_expansion": "$param.treat_expansion",
+        "backend": "$param.backend",
+        "n_warmup": 2,
+        "n_reps": 30
+      },
+      "outputs": {
+        "timing": {"format": "json"}
+      }
+    }
+  ]
+}

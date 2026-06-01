@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.kill.jax_op",
+  "callable": "orchidee_dgvm.operators.kill.jax_op:run",
+  "description": "JAX rewrite of ORCHIDEE STOMATE kill, source-faithful translation of lpj_kill.f90:63-262. Internally re-derives the draw from (seed, npts, mode_index) via the sibling sampler atom, then runs the JIT-compiled op. Returns the 14 INTENT(inout) ports as separate ndarray outputs in the round-002 probe's stdout-emission order."
+}

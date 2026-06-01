@@ -1,0 +1,51 @@
+{
+  "name": "orchidee-fire-equivalence",
+  "description": "ORCHIDEE STOMATE fire: JAX vs locally built Fortran oracle, per-port differential. Schedules the JAX and oracle atoms over a (seed, npts, mode_index) grid; each Step lands 1 INTENT(out) + 8 INTENT(inout) ports as separate npz artifacts. Tolerance and pass/fail are caller-supplied to an analysis function.",
+  "parameters": {
+    "seed":       [0, 1, 2, 3],
+    "npts":       [1, 8, 64],
+    "mode_index": [0, 1, 2, 3]
+  },
+  "steps": [
+    {
+      "name": "jax",
+      "atom": "orchidee.fire.jax_op",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "mode_index": "$param.mode_index"
+      },
+      "outputs": {
+        "co2_fire":     {"format": "npz"},
+        "fireindex":    {"format": "npz"},
+        "firelitter":   {"format": "npz"},
+        "biomass":      {"format": "npz"},
+        "ind":          {"format": "npz"},
+        "litter":       {"format": "npz"},
+        "dead_leaves":  {"format": "npz"},
+        "bm_to_litter": {"format": "npz"},
+        "MatrixA":      {"format": "npz"}
+      }
+    },
+    {
+      "name": "oracle",
+      "atom": "orchidee.fire.oracle",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "mode_index": "$param.mode_index"
+      },
+      "outputs": {
+        "co2_fire":     {"format": "npz"},
+        "fireindex":    {"format": "npz"},
+        "firelitter":   {"format": "npz"},
+        "biomass":      {"format": "npz"},
+        "ind":          {"format": "npz"},
+        "litter":       {"format": "npz"},
+        "dead_leaves":  {"format": "npz"},
+        "bm_to_litter": {"format": "npz"},
+        "MatrixA":      {"format": "npz"}
+      }
+    }
+  ]
+}

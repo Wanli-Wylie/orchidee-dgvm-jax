@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.light.jax_op",
+  "callable": "orchidee_dgvm.operators.light.jax_op:run",
+  "description": "JAX rewrite of ORCHIDEE STOMATE light, source-faithful translation of lpj_light.f90:198-572. The DGVM branch (ok_dgvm=.TRUE.) is vendored from the K round-005 _light_dgvm leaf function; the non-DGVM branch (ok_dgvm=.FALSE.) is authored fresh from the source-of-record. Internally re-derives the draw from (seed, npts, mode_index) via the sibling sampler atom, then runs the JIT-compiled op. Returns the 5 INTENT(inout) ports (ind, biomass, veget_lastlight, bm_to_litter, mortality) as separate ndarray outputs in the probe's stdout-emission order."
+}

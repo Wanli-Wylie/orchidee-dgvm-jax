@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.gap.sampler",
+  "callable": "orchidee_dgvm.operators.gap.sampler:run",
+  "description": "Deterministic seeded sampler for ORCHIDEE STOMATE gap: emits one populated input port surface (9 payload ports + scalar dt header) as a single npz dict-of-ndarrays artifact. Mode binding selected by mode_index in {0..3} per the gap _MODES table (p01..p04) sweeping (ok_dgvm, lpj_gap_const_mort)."
+}

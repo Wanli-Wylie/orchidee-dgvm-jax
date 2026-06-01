@@ -1,0 +1,47 @@
+{
+  "name": "orchidee-phenology-equivalence",
+  "description": "ORCHIDEE STOMATE phenology: JAX vs locally built Fortran oracle, per-port differential. last_ts_year_int toggle (2 modes).",
+  "parameters": {
+    "seed":       [0, 1, 2, 3],
+    "npts":       [1, 4, 16, 64],
+    "mode_index": [0, 1]
+  },
+  "steps": [
+    {
+      "name": "jax",
+      "atom": "orchidee.phenology.jax_op",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "mode_index": "$param.mode_index"
+      },
+      "outputs": {
+        "gdd_midwinter":   {"format": "npz"},
+        "biomass":         {"format": "npz"},
+        "leaf_frac":       {"format": "npz"},
+        "leaf_age":        {"format": "npz"},
+        "when_growthinit": {"format": "npz"},
+        "co2_to_bm":       {"format": "npz"},
+        "begin_leaves":    {"format": "npz"}
+      }
+    },
+    {
+      "name": "oracle",
+      "atom": "orchidee.phenology.oracle",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "mode_index": "$param.mode_index"
+      },
+      "outputs": {
+        "gdd_midwinter":   {"format": "npz"},
+        "biomass":         {"format": "npz"},
+        "leaf_frac":       {"format": "npz"},
+        "leaf_age":        {"format": "npz"},
+        "when_growthinit": {"format": "npz"},
+        "co2_to_bm":       {"format": "npz"},
+        "begin_leaves":    {"format": "npz"}
+      }
+    }
+  ]
+}

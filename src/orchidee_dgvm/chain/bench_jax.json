@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.dgvm_stomate.bench_jax",
+  "callable": "orchidee_dgvm.chain.bench_jax:run",
+  "description": "Wall-clock benchmark of the DGVM-STOMATE chain JAX route (jax_route.route_chain) at one (seed, npts, treat_expansion) point. The 'after' arm of the chain acceleration experiment. Separates compile from steady-state run (one discarded warmup call compiles all 7 leaf JITs), forces device completion via the numpy round-trip route_chain already performs, holds shapes fixed to avoid recompilation, and lands the FULL per-rep sample vector plus summary stats, throughput (cells/s), an estimated compile cost, and a JAX/backend/x64 environment fingerprint. Returns {'timing': json}. Correctness is NOT this atom's job: the ratio Execution reuses the orchidee-dgvm-stomate-chain-equivalence grid so the timed workload is already proven equivalent (see research/refactoring-performance-measurement memos 01/03/04 and analysis/perf.py)."
+}

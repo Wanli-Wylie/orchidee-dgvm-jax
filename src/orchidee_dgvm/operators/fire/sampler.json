@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.fire.sampler",
+  "callable": "orchidee_dgvm.operators.fire.sampler:run",
+  "description": "Deterministic seeded sampler for ORCHIDEE STOMATE fire: emits one populated input port surface (12 payload ports + scalar header) as a single npz dict-of-ndarrays artifact. Mode binding selected by mode_index in {0..3} per the contract-stress-test round-001 _MODES table (p01..p04). Carries the fire-specific physical-semantic axes nlitt=2 and nlevs=2 in addition to nvm=13."
+}

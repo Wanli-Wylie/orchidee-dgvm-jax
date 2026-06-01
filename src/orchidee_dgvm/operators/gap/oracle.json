@@ -1,0 +1,5 @@
+{
+  "name": "orchidee.gap.oracle",
+  "callable": "orchidee_dgvm.operators.gap.oracle:run",
+  "description": "Locally built Fortran oracle for ORCHIDEE STOMATE gap (probe_gap.F90 + ioipsl/xios stubs, extracted from the round-005 DGVM-chain probe at probe_chain.F90:582-694). One subprocess per call: derive the same draw via the sibling sampler, wire-encode (ascii_only_stdin), invoke build/oracle_gap, parse marker-delimited stdout. Returns the 4 output ports (mortality INTENT(out) + biomass/ind/bm_to_litter INTENT(inout)) reshaped column-major to match the JAX op's port surface."
+}

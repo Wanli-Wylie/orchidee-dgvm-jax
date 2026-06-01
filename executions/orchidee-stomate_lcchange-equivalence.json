@@ -1,0 +1,85 @@
+{
+  "name": "orchidee-stomate_lcchange-equivalence",
+  "description": "ORCHIDEE STOMATE stomate_lcchange: JAX vs locally built Fortran oracle, per-port differential. Single mode (no sweep — lcchange_main has no discrete mode flag; the operator branches only on continuous input data). Largest npts of any atomic (up to 256). Each Step lands the 26 ports (6 INTENT(out) + 20 INTENT(inout)) as separate npz artifacts. Tolerance and pass/fail are caller-supplied to an analysis function.",
+  "parameters": {
+    "seed":       [0, 1, 2, 3],
+    "npts":       [1, 8, 64, 256],
+    "mode_index": [0]
+  },
+  "steps": [
+    {
+      "name": "jax",
+      "atom": "orchidee.stomate_lcchange.jax_op",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "mode_index": "$param.mode_index"
+      },
+      "outputs": {
+        "convflux":           {"format": "npz"},
+        "cflux_prod10":       {"format": "npz"},
+        "cflux_prod100":      {"format": "npz"},
+        "convfluxpft":        {"format": "npz"},
+        "fDeforestToProduct": {"format": "npz"},
+        "fLulccResidue":      {"format": "npz"},
+        "biomass":            {"format": "npz"},
+        "ind":                {"format": "npz"},
+        "age":                {"format": "npz"},
+        "PFTpresent":         {"format": "npz"},
+        "senescence":         {"format": "npz"},
+        "when_growthinit":    {"format": "npz"},
+        "everywhere":         {"format": "npz"},
+        "co2_to_bm":          {"format": "npz"},
+        "bm_to_litter":       {"format": "npz"},
+        "turnover_daily":     {"format": "npz"},
+        "cn_ind":             {"format": "npz"},
+        "flux10":             {"format": "npz"},
+        "flux100":            {"format": "npz"},
+        "prod10":             {"format": "npz"},
+        "prod100":            {"format": "npz"},
+        "leaf_frac":          {"format": "npz"},
+        "npp_longterm":       {"format": "npz"},
+        "lm_lastyearmax":     {"format": "npz"},
+        "litter":             {"format": "npz"},
+        "carbon":             {"format": "npz"}
+      }
+    },
+    {
+      "name": "oracle",
+      "atom": "orchidee.stomate_lcchange.oracle",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "mode_index": "$param.mode_index"
+      },
+      "outputs": {
+        "convflux":           {"format": "npz"},
+        "cflux_prod10":       {"format": "npz"},
+        "cflux_prod100":      {"format": "npz"},
+        "convfluxpft":        {"format": "npz"},
+        "fDeforestToProduct": {"format": "npz"},
+        "fLulccResidue":      {"format": "npz"},
+        "biomass":            {"format": "npz"},
+        "ind":                {"format": "npz"},
+        "age":                {"format": "npz"},
+        "PFTpresent":         {"format": "npz"},
+        "senescence":         {"format": "npz"},
+        "when_growthinit":    {"format": "npz"},
+        "everywhere":         {"format": "npz"},
+        "co2_to_bm":          {"format": "npz"},
+        "bm_to_litter":       {"format": "npz"},
+        "turnover_daily":     {"format": "npz"},
+        "cn_ind":             {"format": "npz"},
+        "flux10":             {"format": "npz"},
+        "flux100":            {"format": "npz"},
+        "prod10":             {"format": "npz"},
+        "prod100":            {"format": "npz"},
+        "leaf_frac":          {"format": "npz"},
+        "npp_longterm":       {"format": "npz"},
+        "lm_lastyearmax":     {"format": "npz"},
+        "litter":             {"format": "npz"},
+        "carbon":             {"format": "npz"}
+      }
+    }
+  ]
+}

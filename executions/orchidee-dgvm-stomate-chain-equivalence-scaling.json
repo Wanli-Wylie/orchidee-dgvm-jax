@@ -1,0 +1,53 @@
+{
+  "name": "orchidee-dgvm-stomate-chain-equivalence-scaling",
+  "description": "Schedule the JAX route and the Fortran chain oracle over a seed x npts ladder, landing the full per-stage ChainState (entry + 9 stages) from BOTH arms at every point. Same two atoms and same artifact contract as orchidee-dgvm-stomate-chain-equivalence, but the npts axis is a ladder (2..64) instead of the tiny fixed gate grid, so a later analysis function can read fidelity as a function of batch size. treat_expansion=true keeps both arms on the proven-equivalent code path (the gate grid's setting); extend the ladder via a Run parameter_override if the oracle and the treat_expansion=true compile remain feasible at larger npts. This Execution is NOT a differential test and carries no tolerance: it only lands paired artifacts; pass/fail and per-field residuals are computed downstream by framework.analysis / a thin reducer. Host-local prerequisite for the oracle Step: the workbench-built build/oracle_chain binary (oracle.run raises with the build recipe if absent).",
+  "parameters": {
+    "seed":            [0, 1, 2, 3],
+    "npts":            [2, 4, 8, 16, 32, 64],
+    "treat_expansion": [true]
+  },
+  "steps": [
+    {
+      "name": "jax",
+      "atom": "orchidee.dgvm_stomate.jax_route",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "treat_expansion": "$param.treat_expansion"
+      },
+      "outputs": {
+        "entry":               {"format": "npz"},
+        "stage_00_fire":       {"format": "npz"},
+        "stage_01_kill_fire":  {"format": "npz"},
+        "stage_02_gap":        {"format": "npz"},
+        "stage_03_kill_gap":   {"format": "npz"},
+        "stage_04_light":      {"format": "npz"},
+        "stage_05_kill_light": {"format": "npz"},
+        "stage_06_establish":  {"format": "npz"},
+        "stage_07_crown":      {"format": "npz"},
+        "stage_08_cover":      {"format": "npz"}
+      }
+    },
+    {
+      "name": "oracle",
+      "atom": "orchidee.dgvm_stomate.oracle",
+      "bind": {
+        "seed": "$param.seed",
+        "npts": "$param.npts",
+        "treat_expansion": "$param.treat_expansion"
+      },
+      "outputs": {
+        "entry":               {"format": "npz"},
+        "stage_00_fire":       {"format": "npz"},
+        "stage_01_kill_fire":  {"format": "npz"},
+        "stage_02_gap":        {"format": "npz"},
+        "stage_03_kill_gap":   {"format": "npz"},
+        "stage_04_light":      {"format": "npz"},
+        "stage_05_kill_light": {"format": "npz"},
+        "stage_06_establish":  {"format": "npz"},
+        "stage_07_crown":      {"format": "npz"},
+        "stage_08_cover":      {"format": "npz"}
+      }
+    }
+  ]
+}
