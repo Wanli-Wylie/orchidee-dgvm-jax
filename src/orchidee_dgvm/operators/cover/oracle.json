@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.cover.oracle",
-  "callable": "orchidee_dgvm.operators.cover.oracle:run",
-  "description": "Locally built Fortran oracle for ORCHIDEE STOMATE cover (probe_cover.F90 + ioipsl_para stub). One subprocess per call: derive the same draw via the sibling sampler, wire-encode (ascii_only_stdin Variant-3), invoke build/oracle_cover, parse marker-delimited stdout. Returns the 15 INTENT(inout) ports reshaped column-major to match the JAX op's port surface."
-}

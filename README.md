@@ -1,8 +1,7 @@
 # orchidee_dgvm
 
 A JAX reimplementation of the ORCHIDEE/STOMATE **dynamic global vegetation model
-(DGVM)** vegetation-dynamics operators, with verifiable equivalence to the source
-Fortran.
+(DGVM)** vegetation-dynamics operators.
 
 ## What this is
 
@@ -14,9 +13,8 @@ fire → kill('fire') → gap → kill('gap') → light → kill('light') → es
 ```
 
 Each operator is a small, differentiable JAX function; the chain threads a
-32-field shared vegetation state across them. The same operators that run as a
-synthetic equivalence test against Fortran also drive a forward model on real
-climate.
+32-field shared vegetation state across them, and the same composition drives a
+forward model on real climate.
 
 ## Layout
 
@@ -27,7 +25,6 @@ src/orchidee_dgvm/
   operators/   leaf vegetation-dynamics operators (fire, kill, gap, light,
                establish, crown, cover  +  carbon-cycle roadmap operators)
   chain/       the composed DGVM-STOMATE chain + forward / spin-up drivers
-  analysis/    stateless interpreters over landed artifacts (performance, geomap)
 executions/    declarative experiment recipes (parameter grids over the operators)
 doc/           architecture + framework-layer reference docs
 tests/         smoke tests
@@ -37,7 +34,7 @@ tests/         smoke tests
 
 | Advantage | In this repo |
 |---|---|
-| **Correctness** | per-operator + whole-chain equivalence vs source-built Fortran oracles |
+| **Correctness** | operators are direct ports of the STOMATE subroutines; per-stage equivalence to the source Fortran is verified out-of-band (oracle build not part of this repo) |
 | **Performance** | GPU execution + throughput scaling (benchmark harness) |
 | **Composability** | decomposed, differentiable operators threaded by a tiny schema-driven engine |
 
@@ -45,9 +42,9 @@ tests/         smoke tests
 
 This repository is being assembled as a curated, presentation-focused
 deliverable. **Current increment: standard-package layout.** The JAX side and the
-runtime are in place and importable. Deferred to later increments (by design):
-the Fortran build apparatus (oracle binaries), the real-data input pipeline, and
-executed benchmark numbers.
+runtime are in place and importable. Out of scope for this deliverable: the
+Fortran-oracle comparison apparatus (maintained separately). Deferred to later
+increments: the real-data input pipeline's datasets and executed benchmark numbers.
 
 ### Scientific scope (important)
 

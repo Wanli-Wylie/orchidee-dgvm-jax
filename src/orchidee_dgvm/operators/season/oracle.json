@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.season.oracle",
-  "callable": "orchidee_dgvm.operators.season.oracle:run",
-  "description": "Locally built Fortran oracle for ORCHIDEE STOMATE season (probe_season.F90 + ioipsl/xios stubs). One subprocess per call: derive the same draw via the sibling sampler, wire-encode (ascii_only_stdin Variant-3), invoke build/oracle_season, parse marker-delimited stdout. Returns the 39 INTENT(inout) + INTENT(out) ports reshaped column-major to match the JAX op's port surface; tau_longterm is a scalar (rank-0) output."
-}

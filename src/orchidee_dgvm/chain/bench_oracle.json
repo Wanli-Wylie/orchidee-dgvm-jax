@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.dgvm_stomate.bench_oracle",
-  "callable": "orchidee_dgvm.chain.bench_oracle:run",
-  "description": "Wall-clock benchmark of the DGVM-STOMATE chain Fortran oracle (oracle.run) at one (seed, npts, treat_expansion) point. The 'before' baseline of the chain acceleration experiment. Times oracle.run END-TO-END (stdin-encode -> subprocess oracle_chain -> parse stdout into the per-stage ChainState dict) -- the fair comparison object against bench_jax, both measured as 'wall-clock to obtain the host dict'. Lands the full per-rep sample vector plus stats and throughput. At tiny npts the host encode/parse + process spawn may dominate, so the derived speedup is an end-to-end-to-host-dict figure, not a Fortran-kernel-only claim (documented). Prerequisite: workbench-built build/oracle_chain (oracle.run raises with the build recipe if absent). Returns {'timing': json}."
-}
