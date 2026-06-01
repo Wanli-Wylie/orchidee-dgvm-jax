@@ -30,9 +30,6 @@ from typing import Any, ClassVar
 
 import jax
 import jax.numpy as jnp
-import numpy as np
-
-from orchidee_dgvm.samplers.sampler_crown import draw_inputs
 
 jax.config.update("jax_enable_x64", True)  # mandatory float64
 
@@ -188,29 +185,3 @@ JITTED_OP = jax.jit(
 )
 
 
-def _sampler_to_jax_inputs(draw) -> Inputs:
-    """Lift a sampler `Inputs` (PortValue ndarrays) into the JAX `Inputs`."""
-    def f64(name):
-        return jnp.asarray(getattr(draw, name).data, dtype=jnp.float64)
-
-    return Inputs(
-        PFTpresent=jnp.asarray(draw.PFTpresent.data, dtype=jnp.bool_),
-        ind=f64("ind"),
-        biomass=f64("biomass"),
-        woodmass_ind=f64("woodmass_ind"),
-        veget_cov_max=f64("veget_cov_max"),
-        height=f64("height"),
-    )
-
-
-# ---------------------------------------------------------------------------
-# Framework shim — the atom callable. Internally re-derives the draw from
-# the `(seed, npts, mode_index)` triple via the sibling sampler atom, then
-# runs the JIT-compiled JAX op and returns one ndarray per declared output.
-# ---------------------------------------------------------------------------
-def run(seed: int, npts: int, mode_index: int = 0) -> dict[str, Any]:
-    """Atom callable: run the JAX op on one draw, return {port: ndarray}."""
-    draw = draw_inputs(seed=int(seed), npts=int(npts), mode_index=int(mode_index))
-    op_inputs = _sampler_to_jax_inputs(draw)
-    out = JITTED_OP(op_inputs, probe_id=draw.probe_id)
-    return {name: np.asarray(getattr(out, name)) for name in OUTPUT_PORTS}

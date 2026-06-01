@@ -16,7 +16,6 @@ fire → kill('fire') → gap → kill('gap') → light → kill('light') → es
 | `jax_route_real.py` | forward driver — overwrites a handful of observable forcings with real WorldClim climate and runs one model day. |
 | `jax_route_spinup.py` | forward driver — iterates the chain to a vegetation-structure equilibrium. |
 | `forcing_real.py`, `pools_real.py`, `_pools_regrid_*.py` | the real-input pipeline (regrid + map observations onto `ChainState`); needs the `realdata` extra. |
-| `bench_jax.py` | wall-clock benchmark of `route_chain` (latency / throughput). |
 
 ## Shared state
 

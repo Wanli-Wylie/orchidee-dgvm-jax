@@ -20,13 +20,10 @@ forward model on real climate.
 
 ```
 src/orchidee_dgvm/
-  framework/   Atom / Execution / Run scheduling engine (codebase-agnostic)
   pft/         ORCHIDEE per-PFT tables + shared closures
   operators/   leaf operator kernels, one module each (op_fire.py, op_kill.py, …)
-  samplers/    per-operator input samplers (sampler_fire.py, …)
-  chain/       the composed DGVM-STOMATE chain + forward / spin-up drivers
-executions/    declarative experiment recipes (parameter grids over the operators)
-doc/           architecture + framework-layer reference docs
+  chain/       the DGVM-STOMATE chain composition + forward / spin-up drivers
+doc/           architecture + a one-page description per operator (doc/operators/)
 tests/         smoke tests
 ```
 
@@ -35,16 +32,16 @@ tests/         smoke tests
 | Advantage | In this repo |
 |---|---|
 | **Correctness** | operators are direct ports of the STOMATE subroutines; per-stage equivalence to the source Fortran is verified out-of-band (oracle build not part of this repo) |
-| **Performance** | GPU execution + throughput scaling (benchmark harness) |
-| **Composability** | decomposed, differentiable operators threaded by a tiny schema-driven engine |
+| **Performance** | every operator is a `jax.jit`-compiled kernel — runs on CPU or GPU and vectorises across grid cells |
+| **Composability** | decomposed, differentiable operators routed by an explicit, readable chain (`chain/jax_route.py`) instead of a monolithic Fortran composer |
 
 ## Status
 
-This repository is being assembled as a curated, presentation-focused
-deliverable. **Current increment: standard-package layout.** The JAX side and the
-runtime are in place and importable. Out of scope for this deliverable: the
-Fortran-oracle comparison apparatus (maintained separately). Deferred to later
-increments: the real-data input pipeline's datasets and executed benchmark numbers.
+This repository is a curated, presentation-focused deliverable: the DGVM
+**scientific code** — operator kernels, the chain composition, and the forward /
+spin-up drivers — with no experiment-runner or scheduling layer. Out of scope by
+design: the Fortran-oracle comparison apparatus (maintained separately) and the
+real-data input datasets; the carbon cycle is a documented roadmap (below).
 
 ### Scientific scope (important)
 
@@ -60,10 +57,9 @@ uv sync                       # create env, install deps + this package (editabl
 uv run python -c "import orchidee_dgvm; print(orchidee_dgvm.__version__)"
 ```
 
-GPU, real-data, and plotting dependencies are optional extras:
+GPU execution and the real-data pipeline are optional extras:
 
 ```sh
 uv sync --extra gpu           # jax[cuda13]
 uv sync --extra realdata      # rasterio + global-land-mask (WorldClim pipeline)
-uv sync --extra viz           # matplotlib (geomap)
 ```

@@ -5,7 +5,7 @@ function (see resources/explorations/v1-archived/K-operator-composition/
 rounds/round-005/outputs/composition/jax_composer.py lines 901-1029 on the
 `main` branch). The numerical body is unchanged; the chain-state plumbing is
 replaced with a standalone `Inputs`/`Outputs` pair matching the gap probe's
-port surface, and a framework `run` shim adapts to the atom callable contract.
+port surface.
 
 Operator-target
 ---------------
@@ -29,13 +29,11 @@ Shape-axis encoding:
 from __future__ import annotations
 
 import dataclasses
-from typing import Any, ClassVar
+from typing import ClassVar
 
 import jax
 import jax.numpy as jnp
 import numpy as np
-
-from orchidee_dgvm.samplers.sampler_gap import draw_inputs
 
 jax.config.update("jax_enable_x64", True)  # mandatory float64
 
@@ -364,40 +362,3 @@ JITTED_OP = jax.jit(
     gap,
     static_argnames=("probe_id", "ok_dgvm_i", "lpj_gap_const_mort_i"),
 )
-
-
-def _sampler_to_jax_inputs(draw) -> Inputs:
-    """Lift a sampler `Inputs` (PortValue ndarrays) into the JAX `Inputs`."""
-    def f64(name):
-        return jnp.asarray(getattr(draw, name).data, dtype=jnp.float64)
-
-    return Inputs(
-        dt=jnp.asarray(float(draw.dt.data), dtype=jnp.float64),
-        npp_longterm=f64("npp_longterm"),
-        turnover_longterm=f64("turnover_longterm"),
-        lm_lastyearmax=f64("lm_lastyearmax"),
-        PFTpresent=jnp.asarray(draw.PFTpresent.data, dtype=jnp.bool_),
-        t2m_min_daily=f64("t2m_min_daily"),
-        Tmin_spring_time=f64("Tmin_spring_time"),
-        biomass=f64("biomass"),
-        ind=f64("ind"),
-        bm_to_litter=f64("bm_to_litter"),
-    )
-
-
-# ---------------------------------------------------------------------------
-# Framework shim — the atom callable. Internally re-derives the draw from the
-# `(seed, npts, mode_index)` triple via the sibling sampler atom, then runs the
-# JIT-compiled JAX op and returns one ndarray per declared output port.
-# ---------------------------------------------------------------------------
-def run(seed: int, npts: int, mode_index: int) -> dict[str, Any]:
-    """Atom callable: run the JAX op on one draw, return {port: ndarray}."""
-    draw = draw_inputs(seed=int(seed), npts=int(npts), mode_index=int(mode_index))
-    op_inputs = _sampler_to_jax_inputs(draw)
-    out = JITTED_OP(
-        op_inputs,
-        probe_id=draw.probe_id,
-        ok_dgvm_i=int(draw.ok_dgvm),
-        lpj_gap_const_mort_i=int(draw.lpj_gap_const_mort),
-    )
-    return {name: np.asarray(getattr(out, name)) for name in OUTPUT_PORTS}

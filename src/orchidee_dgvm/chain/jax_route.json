@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.dgvm_stomate.jax_route",
-  "callable": "orchidee_dgvm.chain.jax_route:run",
-  "description": "JAX side of the ORCHIDEE DGVM-STOMATE chain. Routes shared state across the 9 CALL sites (fire -> kill -> gap -> kill -> light -> kill -> establish -> crown -> cover) using leaf JAX atoms at atoms/orchidee/{fire,kill,gap,light,establish,crown,cover}/jax_op.py. This is NOT a monolithic composer; if a leaf atom changes, the chain picks up the change. Three leaf atoms (fire, kill, establish) are absorbed; four (gap, light, crown, cover) are scaffolded as NotImplementedError stubs pending absorption. See chains/orchidee/dgvm_stomate/README.md."
-}

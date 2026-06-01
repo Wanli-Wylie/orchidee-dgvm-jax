@@ -57,9 +57,6 @@ from typing import Any, ClassVar
 
 import jax
 import jax.numpy as jnp
-import numpy as np
-
-from orchidee_dgvm.samplers.sampler_stomate_lcchange import draw_inputs
 
 jax.config.update("jax_enable_x64", True)  # mandatory float64
 
@@ -732,61 +729,3 @@ def stomate_lcchange(inputs: Inputs, **params) -> Outputs:
 
 # --- JIT wrapper — `probe_id` is a static trace-only token (no graph effect).
 JITTED_OP = jax.jit(stomate_lcchange, static_argnames=("probe_id",))
-
-
-def _sampler_to_jax_inputs(draw) -> Inputs:
-    """Lift a sampler `Inputs` (Port ndarrays) into the JAX `Inputs` pytree.
-
-    Pure representation transform — no aggregation, no re-seeding. Per-field
-    dtype is fixed by the port table: float64 for value ports, bool for the
-    two logical ports (PFTpresent, senescence).
-    """
-    f64 = lambda a: jnp.asarray(a, dtype=jnp.float64)
-    b = lambda a: jnp.asarray(a, dtype=bool)
-    return Inputs(
-        dt_days=jnp.asarray(float(draw.dt_days), dtype=jnp.float64),
-        bm_sapl=f64(draw.bm_sapl.data),
-        veget_cov_max_old=f64(draw.veget_cov_max_old.data),
-        veget_cov_max_new=f64(draw.veget_cov_max_new.data),
-        biomass=f64(draw.biomass.data),
-        ind=f64(draw.ind.data),
-        age=f64(draw.age.data),
-        PFTpresent=b(draw.PFTpresent.data),
-        senescence=b(draw.senescence.data),
-        when_growthinit=f64(draw.when_growthinit.data),
-        everywhere=f64(draw.everywhere.data),
-        co2_to_bm=f64(draw.co2_to_bm.data),
-        bm_to_litter=f64(draw.bm_to_litter.data),
-        turnover_daily=f64(draw.turnover_daily.data),
-        cn_ind=f64(draw.cn_ind.data),
-        flux10=f64(draw.flux10.data),
-        flux100=f64(draw.flux100.data),
-        prod10=f64(draw.prod10.data),
-        prod100=f64(draw.prod100.data),
-        leaf_frac=f64(draw.leaf_frac.data),
-        npp_longterm=f64(draw.npp_longterm.data),
-        lm_lastyearmax=f64(draw.lm_lastyearmax.data),
-        litter=f64(draw.litter.data),
-        carbon=f64(draw.carbon.data),
-    )
-
-
-# ---------------------------------------------------------------------------
-# Framework shim — the atom callable. Internally re-derives the draw from the
-# `(seed, npts, mode_index)` triple via the sibling sampler atom, then runs the
-# JIT-compiled JAX op and returns one ndarray per declared output port.
-#
-# `mode_index` has no semantic effect on `lcchange_main` (the operator has no
-# discrete mode flag); it is threaded through to the sampler for symmetry with
-# the other seven orchidee.* atoms.
-# ---------------------------------------------------------------------------
-def run(seed: int, npts: int, mode_index: int) -> dict[str, Any]:
-    """Atom callable: run the JAX op on one draw, return {port: ndarray}.
-
-    PFTpresent / senescence are emitted as bool arrays (their source declared
-    dtype); the remaining 24 ports are float64.
-    """
-    draw = draw_inputs(seed=int(seed), npts=int(npts), mode_index=int(mode_index))
-    op_inputs = _sampler_to_jax_inputs(draw)
-    out = JITTED_OP(op_inputs, probe_id=f"lcchange.d{int(mode_index)}")
-    return {name: np.asarray(getattr(out, name)) for name in OUTPUT_PORTS}

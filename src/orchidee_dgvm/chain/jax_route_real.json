@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.dgvm_stomate.jax_route_real",
-  "callable": "orchidee_dgvm.chain.jax_route_real:run",
-  "description": "DGVM-STOMATE chain JAX route driven as a FORWARD MODEL on real WorldClim-derived climate forcings (precip_annual, gdd0, t2m_daily, t2m_min_daily, resolution) at the land cells of a global lat/lon grid; all prognostic ChainState stays synthetic-seeded. Reuses jax_route.route_chain (no monkeypatch) so the synthetic chain and Fortran-oracle equivalence are untouched. Returns entry + 9 stage snapshots + a grid sidecar dict. Host-local prerequisite: WorldClim tiles (or a prebuilt real_forcings_<res>deg.npz) in chains/orchidee/dgvm_stomate/data/ (gitignored) — forcing_real.load_or_build raises with the fetch recipe if absent. See research/orchidee-chain-real-input-geomap/."
-}

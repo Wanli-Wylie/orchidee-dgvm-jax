@@ -1,5 +1,0 @@
-{
-  "name": "orchidee.dgvm_stomate.sampler",
-  "callable": "orchidee_dgvm.chain.sampler:run",
-  "description": "Shared-state sampler for the ORCHIDEE DGVM-STOMATE chain. Authors the chain's stage list, leaf-operator list, and shared-state schema (entry state, per-stage intermediates, final state). The 9-stage chain is fire -> kill('fire') -> gap -> kill('gap') -> light -> kill('light') -> establish -> crown -> cover. The per-stage field sets are scaffolded; the concrete schema derives from the workbench's instrumented probe and from porting round-005 sampler/generator.py. See chains/orchidee/dgvm_stomate/README.md and WORKBENCH.md."
-}

@@ -2,10 +2,9 @@
 
 Vendored from the contract-stress-test round-001 writing-jax workspace (see
 resources/explorations/contract-stress-test/.../fire/jax_op.py on the
-`main` branch). The numerical body is unchanged; the framework `run` shim
-at the bottom is the only addition. `OUTPUT_PORTS` is lifted here from the
-original `alignment_run.py` so the port list lives next to the op rather
-than in a harness.
+`main` branch). The numerical body is unchanged. `OUTPUT_PORTS` is lifted
+here from the original `alignment_run.py` so the port list lives next to
+the op rather than in a harness.
 
 Operator-target
 ---------------
@@ -32,14 +31,11 @@ Shape-axis encoding:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar
+from typing import ClassVar
 
 import jax
 import jax.numpy as jnp
-import numpy as np
 from jax import lax
-
-from orchidee_dgvm.samplers.sampler_fire import draw_inputs
 
 jax.config.update("jax_enable_x64", True)  # mandatory float64
 
@@ -454,51 +450,3 @@ JITTED_OP = jax.jit(
         "lpj_gap_const_mort_i",
     ),
 )
-
-
-def _sampler_to_jax_inputs(draw) -> Inputs:
-    """Lift a sampler `Inputs` (PortValue ndarrays) into the JAX `Inputs`.
-
-    Pure representation transform — no aggregation, no re-seeding. Per-field
-    dtype is float64 across the board (all wire ports are REAL(r_std)).
-    """
-    f64 = jnp.float64
-
-    def f(name):
-        return jnp.asarray(getattr(draw, name).data, dtype=f64)
-
-    return Inputs(
-        dt=jnp.asarray(float(draw.dt.data), dtype=f64),
-        litterpart=f("litterpart"),
-        litterhum_daily=f("litterhum_daily"),
-        t2m_daily=f("t2m_daily"),
-        lignin_struc=f("lignin_struc"),
-        fireindex_in=f("fireindex"),
-        firelitter_in=f("firelitter"),
-        biomass_in=f("biomass"),
-        ind_in=f("ind"),
-        litter_in=f("litter"),
-        dead_leaves_in=f("dead_leaves"),
-        bm_to_litter_in=f("bm_to_litter"),
-        MatrixA_in=f("MatrixA"),
-    )
-
-
-# ---------------------------------------------------------------------------
-# Framework shim — the atom callable. Internally re-derives the draw from the
-# `(seed, npts, mode_index)` triple via the sibling sampler atom, then runs
-# the JIT-compiled JAX op and returns one ndarray per declared output port.
-# ---------------------------------------------------------------------------
-def run(seed: int, npts: int, mode_index: int) -> dict[str, Any]:
-    """Atom callable: run the JAX op on one draw, return {port: ndarray}."""
-    draw = draw_inputs(seed=int(seed), npts=int(npts), mode_index=int(mode_index))
-    op_inputs = _sampler_to_jax_inputs(draw)
-    out = JITTED_OP(
-        op_inputs,
-        probe_id=draw.probe_id,
-        disable_fire_i=int(draw.disable_fire_i),
-        spinup_analytic_i=int(draw.spinup_analytic_i),
-        ok_dgvm_i=int(draw.ok_dgvm_i),
-        lpj_gap_const_mort_i=int(draw.lpj_gap_const_mort_i),
-    )
-    return {name: np.asarray(getattr(out, name)) for name in OUTPUT_PORTS}

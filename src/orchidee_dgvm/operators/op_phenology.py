@@ -3,9 +3,9 @@
 Vendored from the contract-stress-test round-001 writing-jax workspace (see
 resources/explorations/contract-stress-test/.../phenology/jax_op.py on the
 `main` branch). The numerical body (driver + six per-branch onset helpers)
-is unchanged; the framework `run` shim at the bottom is the only addition.
-`OUTPUT_PORTS` is lifted here from the original `alignment_run.py` so the
-port list lives next to the op rather than in a harness.
+is unchanged. `OUTPUT_PORTS` is lifted here from the original
+`alignment_run.py` so the port list lives next to the op rather than in a
+harness.
 
 Operator-target
 ---------------
@@ -40,13 +40,11 @@ from __future__ import annotations
 
 import dataclasses
 from dataclasses import dataclass
-from typing import Any, ClassVar
+from typing import ClassVar
 
 import jax
 import jax.numpy as jnp
-import numpy as np
 
-from orchidee_dgvm.samplers.sampler_phenology import draw_inputs
 
 jax.config.update("jax_enable_x64", True)  # mandatory float64
 
@@ -507,66 +505,3 @@ JITTED_OP = jax.jit(
 )
 
 
-def _sampler_to_jax_inputs(draw) -> Inputs:
-    """Lift a sampler `Inputs` (PortValue ndarrays) into the JAX `Inputs`.
-
-    Pure representation transform — no aggregation, no re-seeding. Per-field
-    dtype is fixed by the port table: float64 for value ports, bool for
-    `PFTpresent`.
-    """
-    def f64(name):
-        return jnp.asarray(getattr(draw, name).data, dtype=jnp.float64)
-
-    return Inputs(
-        dt=jnp.asarray(float(draw.dt.data), dtype=jnp.float64),
-        PFTpresent=jnp.asarray(draw.PFTpresent.data, dtype=bool),
-        veget_cov_max=f64("veget_cov_max"),
-        t2m_longterm=f64("t2m_longterm"),
-        t2m_month=f64("t2m_month"),
-        t2m_week=f64("t2m_week"),
-        maxmoiavail_lastyear=f64("maxmoiavail_lastyear"),
-        minmoiavail_lastyear=f64("minmoiavail_lastyear"),
-        moiavail_month=f64("moiavail_month"),
-        moiavail_week=f64("moiavail_week"),
-        gdd_m5_dormance=f64("gdd_m5_dormance"),
-        gdd_midwinter=f64("gdd_midwinter"),
-        ncd_dormance=f64("ncd_dormance"),
-        ngd_minus5=f64("ngd_minus5"),
-        time_hum_min=f64("time_hum_min"),
-        biomass=f64("biomass"),
-        leaf_frac=f64("leaf_frac"),
-        leaf_age=f64("leaf_age"),
-        when_growthinit=f64("when_growthinit"),
-        co2_to_bm=f64("co2_to_bm"),
-    )
-
-
-# ---------------------------------------------------------------------------
-# Framework shim — the atom callable. Internally re-derives the draw from the
-# `(seed, npts, mode_index)` triple via the sibling sampler atom, then runs
-# the JIT-compiled JAX op and returns one ndarray per declared output port.
-# ---------------------------------------------------------------------------
-def run(seed: int, npts: int, mode_index: int) -> dict[str, Any]:
-    """Atom callable: run the JAX op on one draw, return {port: ndarray}.
-
-    The probe emits `begin_leaves` as float64 0./1. tokens (MERGE at
-    probe_phenology.F90:1408) for marker-section uniformity; this side
-    casts the JAX bool output to float64 to match, so the per-port
-    differential comparison sees the same dtype and value set.
-    """
-    draw = draw_inputs(seed=int(seed), npts=int(npts), mode_index=int(mode_index))
-    op_inputs = _sampler_to_jax_inputs(draw)
-    out = JITTED_OP(
-        op_inputs,
-        probe_id=draw.probe_id,
-        last_ts_year_int=int(draw.last_ts_year_int),
-    )
-    result: dict[str, Any] = {}
-    for name in OUTPUT_PORTS:
-        arr = np.asarray(getattr(out, name))
-        if name == "begin_leaves":
-            # probe emits 1./0. float64 (MERGE 1._r_std,0._r_std); JAX op
-            # emits bool — cast for matching dtype on the comparison surface.
-            arr = arr.astype(np.float64)
-        result[name] = arr
-    return result

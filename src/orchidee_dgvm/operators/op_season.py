@@ -2,9 +2,8 @@
 
 Vendored from the contract-stress-test round-001 writing-jax workspace (see
 resources/explorations/contract-stress-test/.../season/jax_op.py on the
-`main` branch). The numerical body is unchanged; the `OUTPUT_PORTS` tuple
-and the framework `run` shim at the bottom are the only additions.
-`OUTPUT_PORTS` is lifted here from the original `alignment_run.py` (its
+`main` branch). The numerical body is unchanged. `OUTPUT_PORTS` is lifted
+here from the original `alignment_run.py` (its
 implicit list = the `Outputs` dataclass `_dc_fields` order, which matches
 the round-002 probe's stdout marker order in probe_season.F90:1305-1343).
 
@@ -42,9 +41,6 @@ from typing import Any, ClassVar
 
 import jax
 import jax.numpy as jnp
-import numpy as np
-
-from orchidee_dgvm.samplers.sampler_season import draw_inputs
 
 jax.config.update("jax_enable_x64", True)  # mandatory float64
 
@@ -1203,56 +1199,3 @@ JITTED_OP = jax.jit(
     season,
     static_argnames=("probe_id", "ok_stomate_i", "ok_dgvm_i"),
 )
-
-
-def _sampler_to_jax_inputs(draw) -> Inputs:
-    """Lift a sampler `Inputs` (numpy ndarrays + scalars) into the JAX `Inputs`.
-
-    Pure representation transform — no aggregation, no re-seeding. Per-field
-    dtype is fixed by the port table: float64 for value ports, bool for
-    `begin_leaves`.
-    """
-    def f64(name):
-        return jnp.asarray(getattr(draw, name), dtype=jnp.float64)
-
-    kw = {name: f64(name) for name in (
-        "veget_cov", "veget_cov_max", "moiavail_daily", "t2m_daily",
-        "tsoil_daily", "soilhum_daily", "lalo", "precip_daily", "npp_daily",
-        "biomass", "turnover_daily", "gpp_daily", "when_growthinit",
-        "maxmoiavail_lastyear", "maxmoiavail_thisyear",
-        "minmoiavail_lastyear", "minmoiavail_thisyear",
-        "maxgppweek_lastyear", "maxgppweek_thisyear",
-        "gdd0_lastyear", "gdd0_thisyear", "precip_lastyear", "precip_thisyear",
-        "lm_lastyearmax", "lm_thisyearmax", "maxfpc_lastyear", "maxfpc_thisyear",
-        "moiavail_month", "moiavail_week", "t2m_longterm", "t2m_month",
-        "t2m_week", "tsoil_month", "soilhum_month", "npp_longterm",
-        "turnover_longterm", "gpp_week", "gdd_m5_dormance", "gdd_midwinter",
-        "ncd_dormance", "ngd_minus5", "time_hum_min", "hum_min_dormance",
-        "gdd_init_date", "gdd_from_growthinit", "Tseason", "Tseason_length",
-        "Tseason_tmp", "Tmin_spring_time", "onset_date",
-    )}
-    kw["begin_leaves"] = jnp.asarray(draw.begin_leaves, dtype=bool)
-    kw["dt"] = jnp.asarray(float(draw.dt), dtype=jnp.float64)
-    kw["tau_longterm"] = jnp.asarray(float(draw.tau_longterm), dtype=jnp.float64)
-    kw["julian_diff"] = jnp.asarray(float(draw.julian_diff), dtype=jnp.float64)
-    return Inputs(**kw)
-
-
-# ---------------------------------------------------------------------------
-# Framework shim — the atom callable. Internally re-derives the draw from the
-# `(seed, npts, mode_index)` triple via the sibling sampler atom, then runs
-# the JIT-compiled JAX op and returns one ndarray per declared output port.
-# ---------------------------------------------------------------------------
-def run(seed: int, npts: int, mode_index: int) -> dict[str, Any]:
-    """Atom callable: run the JAX op on one draw, return {port: ndarray}."""
-    draw = draw_inputs(seed=int(seed), npts=int(npts),
-                       mode_index=int(mode_index))
-    op_inputs = _sampler_to_jax_inputs(draw)
-    out = JITTED_OP(
-        op_inputs,
-        last_ts_year=jnp.asarray(1 if draw.last_ts_year else 0),
-        probe_id=draw.probe_id,
-        ok_stomate_i=Closures.OK_STOMATE_DEFAULT,
-        ok_dgvm_i=Closures.OK_DGVM_DEFAULT,
-    )
-    return {name: np.asarray(getattr(out, name)) for name in OUTPUT_PORTS}

@@ -2,9 +2,8 @@
 
 Vendored from the contract-stress-test round-001 writing-jax workspace (see
 resources/explorations/contract-stress-test/.../establish/jax_op.py on the
-`main` branch). The numerical body is unchanged; the framework `run` shim
-at the bottom is the only addition. `OUTPUT_PORTS` is lifted here from the
-original `alignment_run.py` so the port list lives next to the op rather than
+`main` branch). `OUTPUT_PORTS` is lifted here from the original
+`alignment_run.py` so the port list lives next to the op rather than
 in a harness.
 
 Operator-target
@@ -41,12 +40,8 @@ from typing import Any, ClassVar
 
 import jax
 import jax.numpy as jnp
-import numpy as np
-
 from orchidee_dgvm.pft import establish as establish_closure
 from orchidee_dgvm.pft import pft_tables
-
-from orchidee_dgvm.samplers.sampler_establish import draw_inputs
 
 jax.config.update("jax_enable_x64", True)  # mandatory float64
 
@@ -692,59 +687,3 @@ JITTED_OP = jax.jit(
 )
 
 
-def _sampler_to_jax_inputs(draw) -> Inputs:
-    """Lift a sampler `Inputs` (PortValue ndarrays) into the JAX `Inputs`.
-
-    Pure representation transform — no aggregation, no re-seeding. Per-field
-    dtype is fixed by the port table: float64 for value ports, bool for
-    logical ports, int32 for `neighbours`.
-    """
-    def f64(name):
-        return jnp.asarray(getattr(draw, name).data, dtype=jnp.float64)
-
-    return Inputs(
-        dt=jnp.asarray(float(draw.dt.data), dtype=jnp.float64),
-        PFTpresent=jnp.asarray(draw.PFTpresent.data, dtype=bool),
-        regenerate=f64("regenerate"),
-        neighbours=jnp.asarray(draw.neighbours.data, dtype=jnp.int32),
-        resolution=f64("resolution"),
-        need_adjacent=jnp.asarray(draw.need_adjacent.data, dtype=bool),
-        herbivores=f64("herbivores"),
-        precip_annual=f64("precip_annual"),
-        gdd0=f64("gdd0"),
-        lm_lastyearmax=f64("lm_lastyearmax"),
-        cn_ind=f64("cn_ind"),
-        lai=f64("lai"),
-        avail_tree=f64("avail_tree"),
-        npp_longterm=f64("npp_longterm"),
-        veget_cov_max=f64("veget_cov_max"),
-        mortality=f64("mortality"),
-        leaf_age=f64("leaf_age"),
-        leaf_frac=f64("leaf_frac"),
-        ind=f64("ind"),
-        biomass=f64("biomass"),
-        age=f64("age"),
-        everywhere=f64("everywhere"),
-        co2_to_bm=f64("co2_to_bm"),
-        woodmass_ind=f64("woodmass_ind"),
-        bm_to_litter=f64("bm_to_litter"),
-    )
-
-
-# ---------------------------------------------------------------------------
-# Framework shim — the atom callable. Internally re-derives the draw from the
-# `(seed, npts, mode_index)` triple via the sibling sampler atom, then runs the
-# JIT-compiled JAX op and returns one ndarray per declared output port.
-# ---------------------------------------------------------------------------
-def run(seed: int, npts: int, mode_index: int) -> dict[str, Any]:
-    """Atom callable: run the JAX op on one draw, return {port: ndarray}."""
-    draw = draw_inputs(seed=int(seed), npts=int(npts), mode_index=int(mode_index))
-    op_inputs = _sampler_to_jax_inputs(draw)
-    out = JITTED_OP(
-        op_inputs,
-        probe_id=draw.probe_id,
-        ok_dgvm_i=int(draw.ok_dgvm),
-        treat_expansion_i=int(draw.treat_expansion),
-        ok_herbivores_i=int(draw.ok_herbivores),
-    )
-    return {name: np.asarray(getattr(out, name)) for name in OUTPUT_PORTS}

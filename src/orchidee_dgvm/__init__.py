@@ -2,12 +2,9 @@
 
 Sub-packages
 ------------
-framework  : the Atom / Execution / Run scheduling engine (codebase-agnostic).
 pft        : ORCHIDEE per-PFT tables and shared closures.
-operators  : the leaf vegetation-dynamics operators (fire, kill, gap, light,
-             establish, crown, cover, ...).
-chain      : the composed DGVM-STOMATE chain plus forward / spin-up drivers.
-analysis   : stateless interpreters over landed artifacts (performance, geomap).
+operators  : the leaf vegetation-dynamics operator kernels (op_fire, op_kill, ...).
+chain      : the DGVM-STOMATE chain composition plus the forward / spin-up drivers.
 
 Importing this top-level package is side-effect free; it does not pull in JAX.
 Import the sub-modules you need (e.g. ``orchidee_dgvm.chain.jax_route``).
