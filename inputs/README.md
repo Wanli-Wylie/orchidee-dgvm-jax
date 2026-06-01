@@ -1,3 +1,5 @@
+> **English** · [中文](README-zh.md)
+
 # Example inputs — real-climate forcings + carbon pools (2°)
 
 Prebuilt, redistributable example data that lets the DGVM-STOMATE chain run as a
@@ -8,11 +10,11 @@ products on the **same 2° global land vector** (`npts = 5391` land cells of a
 ```
 inputs/
   real_forcings_2deg.npz                      # 0.4 MB — 5 climate forcings + grid sidecar
-  real_pools_2deg.npz                         # 7.8 MB — 4 ChainState carbon pools + raw totals
+  real_pools_2deg.npz                         # 7.8 MB — 4 ModelState carbon pools + raw totals
 ```
 
 These are the cached outputs of the regridding pipeline in
-`orchidee_dgvm.dynamics.forcing_real` and `orchidee_dgvm.dynamics.pools_real`. Because
+`orchidee_dgvm.preprocessing.forcing_real` and `orchidee_dgvm.preprocessing.pools_real`. Because
 `load_or_build()` returns the cache when present, **using them needs only the
 core deps (`jax`, `numpy`)** — the `realdata` extra (`rasterio`, `pyhdf`,
 `pyproj`, `global-land-mask`) is required only to *rebuild* them from raw rasters.
@@ -20,22 +22,17 @@ core deps (`jax`, `numpy`)** — the `realdata` extra (`rasterio`, `pyhdf`,
 ## How to use
 
 ```python
-from orchidee_dgvm.dynamics import forward
+from orchidee_dgvm.dynamics import driver
 
-# Forward model, one model day, on real WorldClim climate + real carbon pools:
-out = forward.run(res_deg=2.0, data_dir="inputs", real_pools=True, pools_dir="inputs")
-
-# out: the chain's final ChainState — the 32 fields as top-level keys
+# Forward model — one model day on real WorldClim climate + real carbon pools:
+out = driver.run(res_deg=2.0, data_dir="inputs", real_pools=True, pools_dir="inputs")
+# out: the final ModelState — the 32 fields as top-level keys
 #      (out["biomass"], out["veget_cov_max"], …) on the 5391-cell land vector
-out["grid"]   # lat/lon sidecar (edges, per-cell coords, land index)
-```
+out["grid"]            # lat/lon sidecar (edges, per-cell coords, land index)
 
-```python
-from orchidee_dgvm.dynamics import spinup
-
-# Spin-up to equilibrium uses the real climate forcings (synthetic pools):
-out = spinup.run(res_deg=2.0, data_dir="inputs", max_years=50)
-out["trajectory"]       # year-by-year global ind / cover / biomass + convergence flag
+# Spin-up to equilibrium — the same driver under the until_converged stopping rule:
+out = driver.run(res_deg=2.0, data_dir="inputs", until_converged=True, max_years=50)
+out["trajectory"]      # year-by-year global ind / cover / biomass + convergence flag
 ```
 
 `data_dir="inputs"` resolves relative to the process working directory; pass an
@@ -49,7 +46,7 @@ directory, so pass `pools_dir="inputs"` — the chain otherwise looks for them u
 ## `real_forcings_2deg.npz` — climate forcings
 
 The chain's 5 observable boundary forcings on the land vector, plus the grid
-sidecar. `forward.run` overwrites only these 5 ports of the synthetic chain
+sidecar. `driver.run` overwrites only these 5 ports of the synthetic chain
 inputs (under strict shape/dtype-parity assertions); everything else stays
 synthetic-seeded.
 
@@ -79,8 +76,8 @@ sums/counts). The land mask comes from `global_land_mask`.
 
 ## `real_pools_2deg.npz` — carbon pools
 
-Observation-derived initial values for the 4 ChainState carbon-pool fields, on
-the same land vector. `forward.run(real_pools=True)` injects these in place of
+Observation-derived initial values for the 4 ModelState carbon-pool fields, on
+the same land vector. `driver.run(real_pools=True)` injects these in place of
 the synthetic pools (strict shape parity, never broadcast). Shape symbols:
 `NVM=13` PFTs, `NPARTS=8` biomass compartments, `NELEMENTS=1`, `NCARB=3` soil
 pools.

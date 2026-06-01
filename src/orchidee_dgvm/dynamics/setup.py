@@ -1,6 +1,6 @@
 """Run setup: assemble the model's initial state, boundary forcings, and grid.
 
-The *initialization* step shared by the forward / spin-up drivers. It takes the
+The *initialization* step the ``driver`` calls. It takes the
 synthetic, seeded defaults from ``dynamics.state`` (``default_initial_state`` +
 ``default_forcings``) and overlays real observations from
 ``orchidee_dgvm.preprocessing``:
@@ -16,8 +16,7 @@ raises, never silently broadcasts. The ``(state, forcings)`` pair it returns is
 exactly what ``dynamics.step`` consumes; the ``grid``
 sidecar is analysis-layer only (lat/lon coords for mapping), never a schema field.
 
-This is the single place the model is wired to real data; both ``forward`` and
-``spinup`` call it.
+This is the single place the model is wired to real data; the ``driver`` calls it.
 """
 
 from __future__ import annotations
@@ -42,7 +41,7 @@ _DEFAULT_DATA_DIR = Path(__file__).resolve().parent / "data"
 _REAL_PORTS = ("precip_annual", "gdd0", "t2m_daily", "t2m_min_daily", "resolution")
 
 
-def build_real_inputs(
+def make_inputs(
     seed: int = 0,
     res_deg: float = 2.0,
     treat_expansion: bool = False,
@@ -54,7 +53,7 @@ def build_real_inputs(
 
     Returns ``(state, forcings, grid)``:
 
-    * ``state`` — the synthetic-seeded initial routing dict (32 ChainState
+    * ``state`` — the synthetic-seeded initial routing dict (32 ModelState
       fields, float64; bools as 0.0/1.0), ready for ``step`` / ``integrate``.
     * ``forcings`` — the synthetic boundary forcings with ONLY the 5 observable
       real ports (``precip_annual``, ``gdd0``, ``t2m_daily``, ``t2m_min_daily``,

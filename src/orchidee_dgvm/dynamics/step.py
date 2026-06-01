@@ -11,7 +11,7 @@ entry points (``JITTED_OP``); the step composes the operator kernels rather than
 re-implementing their bodies.
 
 The contract is `state_contract.md` (version 1.0). The shared state is a
-dict-of-ndarrays keyed by the 32 ChainState field names declared in
+dict-of-ndarrays keyed by the 32 ModelState field names declared in
 ``dynamics/state.py`` (§1 of state_contract.md). At each stage the routing:
 
   1. Slices the relevant ``Inputs`` fields out of the shared-state dict.
@@ -98,7 +98,7 @@ _SPINUP_ANALYTIC = 0
 _DT = 1.0
 _ONE_YEAR = 365.0
 
-# Names of the boolean (logical-on-wire) ChainState fields. Per-stage
+# Names of the boolean (logical-on-wire) ModelState fields. Per-stage
 # emission casts these back to float64 0.0/1.0 (matching the atomic
 # leaves' on-disk convention).
 _BOOL_FIELDS = frozenset({"PFTpresent", "senescence"})
@@ -120,7 +120,7 @@ _PFT_EXT_COEFF = _pft_tables.EXT_COEFF
 
 
 def _entry_to_routing_dict(entry) -> dict[str, Any]:
-    """Convert a ``ChainState`` into the dict shape the routing carries.
+    """Convert a ``ModelState`` into the dict shape the routing carries.
 
     The routing dict is keyed by the 32 ``_STATE_FIELDS``
     field names. Bool ports (``PFTpresent``, ``senescence``) are cast
@@ -199,7 +199,7 @@ def _apply(
     Each branch below slices the relevant Inputs from the composition state
     and from the boundary forcings (`extra` carries the per-stage
     bindings: boundary forcings, mode flags, snapshot fields, and the
-    non-ChainState diagnostics threaded across stages — fire's `co2_fire`
+    non-ModelState diagnostics threaded across stages — fire's `co2_fire`
     consumed by cover, gap's `mortality` consumed by establish).
 
     The `extra` dict is mutated in place to record diagnostics produced
@@ -237,7 +237,7 @@ def _apply(
             ok_dgvm_i=_OK_DGVM,
             lpj_gap_const_mort_i=_LPJ_GAP_CONST_MORT,
         )
-        # fire's `co2_fire` is a diagnostic (not in ChainState); thread it
+        # fire's `co2_fire` is a diagnostic (not in ModelState); thread it
         # via the per-call `extra` carrier so the cover stage can read it.
         extra["co2_fire_diag"] = np.asarray(out.co2_fire)
         updates = _materialize_outputs(
@@ -309,7 +309,7 @@ def _apply(
             ok_dgvm_i=_OK_DGVM,
             lpj_gap_const_mort_i=_LPJ_GAP_CONST_MORT,
         )
-        # gap's `mortality` (INTENT(out)) is a non-ChainState diagnostic
+        # gap's `mortality` (INTENT(out)) is a non-ModelState diagnostic
         # threaded into establish via a kwarg, not via the state dict.
         extra["mortality_gap"] = np.asarray(out.mortality)
         updates = _materialize_outputs(out, ("biomass", "ind", "bm_to_litter"))
@@ -445,7 +445,7 @@ def _apply(
             ok_dgvm_i=_OK_DGVM,
         )
         # cover does NOT write `lai` in the DGVM pilot (state_contract.md §5.2);
-        # `co2_fire` is a non-ChainState diagnostic; both are dropped from
+        # `co2_fire` is a non-ModelState diagnostic; both are dropped from
         # the merge.
         updates = _materialize_outputs(
             out, ("biomass", "litter", "carbon", "veget_cov_max",
@@ -475,7 +475,7 @@ def step(
     32 ``_STATE_FIELDS`` names) and a boundary-forcing dict
     (same keys/shapes as ``default_forcings`` returns), thread the shared
     state through fire → kill → gap → kill → light → kill → establish →
-    crown → cover and return the final ChainState as a dict keyed by the
+    crown → cover and return the final ModelState as a dict keyed by the
     32 ``_STATE_FIELDS`` names.
 
     No sampling happens here. The real-forcing forward atom (``forward.py``)
@@ -488,7 +488,7 @@ def step(
     veget_cov_max_old = np.array(state["veget_cov_max"], copy=True)
 
     # Cross-stage carrier — diagnostics threaded between stages that are
-    # not part of ChainState (fire's co2_fire to cover; gap's mortality
+    # not part of ModelState (fire's co2_fire to cover; gap's mortality
     # to establish).
     bag: dict[str, Any] = {
         "chain_inputs": chain_inputs,

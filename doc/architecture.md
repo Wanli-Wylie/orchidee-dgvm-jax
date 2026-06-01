@@ -1,3 +1,5 @@
+> **English** · [中文](architecture-zh.md)
+
 # Architecture
 
 This document orients a reader in the `orchidee_dgvm` codebase — a JAX
@@ -14,7 +16,7 @@ scheduling layer — the code is the simulation, not a harness for it.
 src/orchidee_dgvm/
   pft/         ORCHIDEE per-PFT tables (SLA, ext_coeff, natural/tree masks …) + closures
   operators/   leaf operator kernels, one module each (orchidee_<name>.py)
-  dynamics/       the DGVM-STOMATE composition (the `step`) + forward / spin-up drivers
+  dynamics/       the DGVM-STOMATE composition (`step`) + the experiment `driver` (run)
 doc/           this document + a one-page description per operator (doc/operators/)
 tests/         JAX-free smoke tests
 ```
@@ -28,7 +30,7 @@ sites over 7 unique operators, in execution order:
 fire → kill('fire') → gap → kill('gap') → light → kill('light') → establish → crown → cover
 ```
 
-It threads a single **32-field shared vegetation state** (`ChainState`, authored
+It threads a single **32-field shared vegetation state** (`ModelState`, authored
 in `dynamics/state.py`) across the stages: disturbance (fire) → mortality filtering
 (kill) → density self-thinning (gap) → light competition (light) → recruitment
 (establish) → allometry (crown) → carbon-conserving cover rescale (cover).
@@ -53,14 +55,15 @@ understands all of them, and the step is "just" their composition.
 
 The DGVM step is driven as an offline land-surface model:
 
-- `dynamics/step.py` — `step(...)`: one pass of the 9-stage composition (one model step).
-- `dynamics/forward.py` — overwrite a handful of observable forcings with real
-  WorldClim climate and run a single model day.
-- `dynamics/spinup.py` — iterate the step to a vegetation-structure equilibrium.
-- `dynamics/forcing_real.py`, `dynamics/pools_real.py`, `dynamics/_pools_regrid_*.py` — the
-  real-input pipeline: regrid observations and map them onto `ChainState` (needs the
-  `realdata` extra).
-- `dynamics/state.py` — the `ChainState` schema (the 32 fields) and a deterministic
+- `dynamics/step.py` — `step(...)`: one pass of the 9-stage composition (one model day).
+- `dynamics/driver.py` — `run(...)`: assemble real-data inputs (via `setup.make_inputs`),
+  then advance the model — a fixed number of days (a forward run) or until a
+  vegetation-structure equilibrium (`until_converged=True`, with a relaxation trajectory).
+- `dynamics/setup.py` — `make_inputs(...)`: overlay real WorldClim climate (and optionally
+  the observational carbon pools) onto the synthetic seeded initial state + forcings.
+- `orchidee_dgvm/preprocessing/` — the real-input pipeline: regrid observations and map
+  them onto `ModelState` (needs the `realdata` extra).
+- `dynamics/state.py` — the `ModelState` schema (the 32 fields) and a deterministic
   seeded entry-state draw for fields without an observational source.
 - `dynamics/state_contract.md` — the authoritative per-stage state contract.
 

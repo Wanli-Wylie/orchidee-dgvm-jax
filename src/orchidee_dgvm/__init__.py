@@ -4,7 +4,7 @@ Sub-packages
 ------------
 pft        : ORCHIDEE per-PFT tables and shared closures.
 operators  : the leaf vegetation-dynamics operator kernels (orchidee_fire, orchidee_kill, ...).
-dynamics   : the DGVM-STOMATE composition (``step``) plus the forward / spin-up drivers.
+dynamics   : the DGVM-STOMATE composition (``step``) plus the experiment ``driver``.
 preprocessing : real-data ingestion — regrids WorldClim climate + carbon-pool
              datasets onto the model land vector (needs the ``realdata`` extra).
 

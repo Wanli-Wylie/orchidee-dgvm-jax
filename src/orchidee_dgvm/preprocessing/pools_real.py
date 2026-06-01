@@ -7,7 +7,7 @@ use. The recipe is committed; the raw bytes (~8.7 GB) are git-ignored under
 ``data/real_pools/``.
 
 It is the "coordination" module of the pipeline: it drives the three
-format-specific regridders, **maps** the regridded totals onto ChainState pool
+format-specific regridders, **maps** the regridded totals onto ModelState pool
 arrays, and **materializes** ``real_pools_<res>deg.npz`` (model-ready pools +
 the raw regridded totals + grid coordinates + a provenance sidecar). The remote
 machine runs this itself (``uv sync`` gives it rasterio/pyhdf/pyproj natively);
@@ -20,7 +20,7 @@ Pipeline (all aligned to ``forcing_real.build_grid(res_deg)`` + ``_land_index``)
     MOD17   HDF4     ─┤                                               ├─ map → pools ─ materialize
     CCI-PFT NetCDF   ─┘                                               ┘
 
-The four ChainState pool fields produced (shapes from ``sampler.py``):
+The four ModelState pool fields produced (shapes from ``sampler.py``):
 
     biomass        (npts, nvm=13, nparts=8, nelements=1)   gC/m²
     carbon         (npts, ncarb=3, nvm=13)                 gC/m²  (soil; unusual axis order)
@@ -62,7 +62,7 @@ ICARBON = 0
 
 _DEFAULT_POOLS_DIR = Path(__file__).resolve().parent / "data" / "real_pools"
 
-# The 4 ChainState fields this module overwrites with observation-derived values.
+# The 4 ModelState fields this module overwrites with observation-derived values.
 REAL_POOL_FIELDS = ("biomass", "carbon", "npp_longterm", "veget_cov_max")
 
 # --- Placeholder partitions (modeling assumptions; see CALIBRATION NOTE) -----
@@ -86,7 +86,7 @@ def _cache_path(pools_dir: Path, res_deg: float) -> Path:
 
 
 def _map_to_pools(totals: dict[str, np.ndarray], npts: int) -> dict[str, np.ndarray]:
-    """Map regridded per-cell totals onto the 4 ChainState pool arrays.
+    """Map regridded per-cell totals onto the 4 ModelState pool arrays.
 
     See the CALIBRATION NOTE: the splits here are placeholders, not data.
     """
@@ -161,7 +161,7 @@ def build_real_pools(
     res_deg: float = 1.0,
     materialize: bool = True,
 ) -> dict[str, Any]:
-    """Regrid the observational rasters, map to ChainState pools, materialize.
+    """Regrid the observational rasters, map to ModelState pools, materialize.
 
     ``pools_dir`` holds the ``biomass/``, ``soilgrids/``, ``mod17/``,
     ``landcover/`` subfolders (default ``data/real_pools/``). Returns a dict of
@@ -233,13 +233,13 @@ def inject_real_pools(
     """Overwrite the entry ``state`` carbon pools with real values, in place.
 
     ``state`` is a routing dict (post ``_entry_to_routing_dict``), float64, keyed
-    by the 32 ChainState field names. Replaces the 4 ``REAL_POOL_FIELDS`` under
+    by the 32 ModelState field names. Replaces the 4 ``REAL_POOL_FIELDS`` under
     exact shape parity (a mismatch raises, never silently broadcasts), exactly as
-    ``build_real_inputs`` does for the climate forcings.
+    ``make_inputs`` does for the climate forcings.
     """
     for field in REAL_POOL_FIELDS:
         if field not in state:
-            raise KeyError(f"state is missing ChainState field {field!r}")
+            raise KeyError(f"state is missing ModelState field {field!r}")
         synth = np.asarray(state[field])
         real = np.asarray(pools[field], dtype=np.float64)
         if real.shape != synth.shape:

@@ -6,7 +6,7 @@ final state. Both ``step.py`` and downstream consumers use this
 schema.
 
 The contract is `state_contract.md` (version 1.0). This module implements
-its §1 (32-field ChainState), and the deterministic initial-state draw.
+its §1 (32-field ModelState), and the deterministic initial-state draw.
 """
 
 from __future__ import annotations
@@ -66,14 +66,14 @@ ISTRUCT_ABOVE = 0
 
 
 # ---------------------------------------------------------------------------
-# Shared-state schema — 32-field ChainState (state_contract.md §1).
+# Shared-state schema — 32-field ModelState (state_contract.md §1).
 #
 # Field declaration order matches state_contract.md §1 row order (1..32):
 # the §1 canonical layout for the entry-state dataclass.
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
-class ChainState:
+class ModelState:
     """Shape-correct, dtype-correct initial state (state_contract.md §1).
 
     All array fields are numpy ndarrays (host-side). ``step.py``
@@ -85,10 +85,10 @@ class ChainState:
 
     The two scalar fields (``npts``, ``treat_expansion``) are book-keeping
     only — they record the draw parameters and are NOT part of the
-    32-field ChainState emission set.
+    32-field ModelState emission set.
     """
 
-    # bookkeeping (not part of the 32-field ChainState emission set)
+    # bookkeeping (not part of the 32-field ModelState emission set)
     npts: int
     treat_expansion: bool
 
@@ -147,7 +147,7 @@ class ChainState:
     npp_longterm: np.ndarray
 
 
-# Tuple of the 32 ChainState field names in declared (§1) order. Used
+# Tuple of the 32 ModelState field names in declared (§1) order. Used
 # by `_entry_state_to_dict` and by callers that need the dataclass field
 # set excluding bookkeeping scalars.
 _STATE_FIELDS: tuple[str, ...] = (
@@ -171,7 +171,7 @@ assert len(_STATE_FIELDS) == 32
 # Convention notes:
 #   * RNG uses `numpy.random.default_rng(seed)` directly (no "+2000"
 #     offset). This keeps the initial-state stream decoupled from forcings.
-#   * Returns a ChainState dataclass instance; forcings and
+#   * Returns a ModelState dataclass instance; forcings and
 #     PFT-table closures live in ChainInputs and are supplied by
 #     step, not by this module.
 #   * `treat_expansion` is accepted for API symmetry with step
@@ -182,7 +182,7 @@ def default_initial_state(
     seed: int,
     npts: int,
     treat_expansion: bool,
-) -> ChainState:
+) -> ModelState:
     """Deterministic initial state from ``(seed, npts, treat_expansion)``.
 
     A fresh ``numpy.random.default_rng(seed)`` per call (no shared RNG
@@ -305,7 +305,7 @@ def default_initial_state(
     # ----- height (rank-2, crown updates downstream) --------------------
     height = np.zeros((npts, NVM), dtype=np.float64)
 
-    return ChainState(
+    return ModelState(
         npts=int(npts),
         treat_expansion=bool(treat_expansion),
         # §1 row 1-2
@@ -346,10 +346,10 @@ def default_initial_state(
     )
 
 
-def _entry_state_to_dict(entry: ChainState) -> dict[str, Any]:
-    """Flatten a ChainState into a dict-of-ndarrays for npz landing.
+def _entry_state_to_dict(entry: ModelState) -> dict[str, Any]:
+    """Flatten a ModelState into a dict-of-ndarrays for npz landing.
 
-    Returns only the 32 ChainState fields (the bookkeeping scalars
+    Returns only the 32 ModelState fields (the bookkeeping scalars
     ``npts`` and ``treat_expansion`` are intentionally omitted; they
     are not part of the §1 emission set and would be lossy under npz
     landing). Values are returned by reference (no copy).
@@ -364,7 +364,7 @@ def _entry_state_to_dict(entry: ChainState) -> dict[str, Any]:
 # Boundary forcings (canonical, single source of truth)
 #
 # Boundary conditions threaded into the leaf kernels' INTENT(in) ports
-# that live OUTSIDE ChainState (forcings, soil topology, last-year
+# that live OUTSIDE ModelState (forcings, soil topology, last-year
 # memory, neighbour wrap). All consumers MUST import and call this
 # function — do not redefine it; independently redrawn forcings cause
 # silent divergence across stages.
@@ -391,7 +391,7 @@ def default_forcings(seed: int, npts: int) -> dict[str, np.ndarray]:
     """Deterministic boundary forcings keyed by ``(seed, npts)``.
 
     Returns a dict containing all forcings, topology, and last-year
-    memory the step needs beyond the ChainState.
+    memory the step needs beyond the ModelState.
 
     RNG seed offset ``+2000`` keeps this stream decoupled from the
     initial-state RNG (which uses ``seed`` directly). RNG call ORDER is

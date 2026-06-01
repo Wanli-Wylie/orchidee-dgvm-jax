@@ -1,8 +1,10 @@
+> **English** · [中文](state_contract-zh.md)
+
 # DGVM-STOMATE shared-state contract
 
 > **Contract, version 1.0**
 >
-> This document is the authoritative specification of the `ChainState`
+> This document is the authoritative specification of the `ModelState`
 > pytree that the JAX composition threads stage-to-stage. It defines the 32
 > field names, their shapes and dtypes, and which fields each stage may
 > mutate. It is normative in shape, dtype, and per-stage write surface;
@@ -16,17 +18,17 @@ The composition runs at **nvm=13** with the dimensional constants:
 
 The entry state is the union of:
 
-1. The full ChainState pytree (`ChainState` dataclass in
+1. The full ModelState pytree (`ModelState` dataclass in
    `orchidee_dgvm.dynamics.state`). The 32 fields that flow
    stage-to-stage are defined here.
 2. The boundary forcings (a plain dict), which are read-only and never
    enter the per-stage mutated state.
 
-The ChainState dataclass defines the set of fields that flow
+The ModelState dataclass defines the set of fields that flow
 stage-to-stage. The boundary forcings are supplied once at composition
 entry and threaded through each stage as keyword arguments.
 
-### §1.1 ChainState fields (32 entries)
+### §1.1 ModelState fields (32 entries)
 
 Shapes use the constants pinned in the §1 preamble.
 
@@ -106,15 +108,15 @@ Plus the mode-flag scalars (`ok_dgvm`, `lpj_gap_const_mort`,
 
 For each of the 9 stages the table below lists:
 
-- **WRITTEN**: ChainState fields that the stage's leaf may mutate (the
+- **WRITTEN**: ModelState fields that the stage's leaf may mutate (the
   fields appearing in the leaf's `dataclasses.replace(state, …)`
   return at the end of the leaf).
-- **READ**: ChainState fields the stage reads but does not mutate.
+- **READ**: ModelState fields the stage reads but does not mutate.
 - **INVARIANT**: the complement (carried through unchanged).
 
 The WRITTEN tuple is the subset of fields that may *differ* from the
 previous stage; it is useful for per-field diff narrowing. Every stage
-carries through all 32 ChainState fields — the state is shape-equivalent
+carries through all 32 ModelState fields — the state is shape-equivalent
 at every stage boundary (§3).
 
 ### §2.0 stage_00_fire
@@ -124,13 +126,13 @@ at every stage boundary (§3).
 - Mutated fields (from ORCHIDEE INTENT(inout) ports): `fireindex`,
   `firelitter`, `biomass`, `ind`, `litter`, `dead_leaves`,
   `bm_to_litter`, `MatrixA`. Note: `co2_fire` is a separate
-  diagnostic return value, NOT a ChainState field.
+  diagnostic return value, NOT a ModelState field.
 - **WRITTEN (8)**: `("fireindex", "firelitter", "biomass", "ind", "litter", "dead_leaves", "bm_to_litter", "MatrixA")`
   `MatrixA` is written only when `spinup_analytic=True`; otherwise it
   passes through. The contract carries it as WRITTEN since the leaf
   has write access.
 - **READ**: `veget_cov_max`.
-- **INVARIANT**: all other 23 ChainState fields.
+- **INVARIANT**: all other 23 ModelState fields.
 
 ### §2.1 stage_01_kill_fire
 
@@ -143,7 +145,7 @@ at every stage boundary (§3).
 - **WRITTEN (14)**: `("biomass", "ind", "PFTpresent", "cn_ind", "senescence", "RIP_time", "age", "when_growthinit", "everywhere", "veget_cov_max", "npp_longterm", "leaf_age", "leaf_frac", "bm_to_litter")`
 - **READ**: `lai`. `lm_lastyearmax` is read but lives in
   ChainInputs, not state.
-- **INVARIANT**: all other 17 ChainState fields.
+- **INVARIANT**: all other 17 ModelState fields.
 
 ### §2.2 stage_02_gap
 
@@ -151,10 +153,10 @@ at every stage boundary (§3).
   ORCHIDEE `stomate_lpj.f90 SUBROUTINE gap`.
 - Mutated fields (from ORCHIDEE INTENT(inout) ports): `biomass`,
   `ind`, `bm_to_litter`. `mortality` is a step-internal diagnostic,
-  not a ChainState field.
+  not a ModelState field.
 - **WRITTEN (3)**: `("biomass", "ind", "bm_to_litter")`
 - **READ**: `PFTpresent`, `npp_longterm`.
-- **INVARIANT**: all other 28 ChainState fields.
+- **INVARIANT**: all other 28 ModelState fields.
 
 ### §2.3 stage_03_kill_gap
 
@@ -175,7 +177,7 @@ Same shape as §2.1 (kill is the same SUBROUTINE called with
   discarded.
 - **WRITTEN (4)**: `("biomass", "ind", "bm_to_litter", "veget_lastlight")`
 - **READ**: `PFTpresent`, `cn_ind`, `lai`, `veget_cov_max`.
-- **INVARIANT**: all other 27 ChainState fields.
+- **INVARIANT**: all other 27 ModelState fields.
 
 ### §2.5 stage_05_kill_light
 
@@ -193,8 +195,8 @@ Same as §2.1, §2.3.
 - **WRITTEN (9)**: `("biomass", "ind", "age", "everywhere", "co2_to_bm", "woodmass_ind", "bm_to_litter", "leaf_age", "leaf_frac")`
 - **READ**: `PFTpresent` (passed as `PFTpresent_in`), `cn_ind`, `lai`,
   `npp_longterm`, `veget_cov_max`. `mortality` from stage_02 is read
-  but is not a ChainState field.
-- **INVARIANT**: all other 22 ChainState fields.
+  but is not a ModelState field.
+- **INVARIANT**: all other 22 ModelState fields.
 
 ### §2.7 stage_07_crown
 
@@ -208,7 +210,7 @@ Same as §2.1, §2.3.
   `veget_cov_max` as INVARIANT here despite the Fortran INTENT(inout)
   declaration; this matches the actual mutation surface.
 - **READ**: `PFTpresent`, `ind`, `biomass`, `woodmass_ind`.
-- **INVARIANT**: all other 26 ChainState fields.
+- **INVARIANT**: all other 26 ModelState fields.
 
 ### §2.8 stage_08_cover
 
@@ -219,15 +221,15 @@ Same as §2.1, §2.3.
   `bm_to_litter`, `co2_to_bm`, `co2_fire`, `resp_hetero`,
   `resp_hetero_litter`, `resp_hetero_soil`, `resp_maint`,
   `resp_growth`, `gpp_daily`. `co2_fire` is a per-cell fire
-  diagnostic, threaded as a kwarg rather than a ChainState field.
+  diagnostic, threaded as a kwarg rather than a ModelState field.
 - **WRITTEN (13)**: `("biomass", "litter", "carbon", "veget_cov_max", "turnover_daily", "bm_to_litter", "co2_to_bm", "resp_hetero", "resp_hetero_litter", "resp_hetero_soil", "resp_maint", "resp_growth", "gpp_daily")`
 - The JAX wrapper does **not** write `lai` despite the Fortran
   INTENT(inout) declaration; the `lai` mutation in `lpj_cover.f90`
   arises only in branches not exercised by the DGVM pilot — see §5
   caveat 2.
 - **READ**: `cn_ind`, `ind`. `veget_cov_max_old` is a step-internal
-  snapshot taken at step entry, not a ChainState field.
-- **INVARIANT**: all other 18 ChainState fields.
+  snapshot taken at step entry, not a ModelState field.
+- **INVARIANT**: all other 18 ModelState fields.
 
 ### §2.9 Cumulative mutation surface
 
@@ -243,7 +245,7 @@ turnover_daily, resp_hetero, resp_hetero_litter, resp_hetero_soil,
 resp_maint, resp_growth, gpp_daily
 ```
 
-That is 31 of the 32 ChainState fields. The single field never
+That is 31 of the 32 ModelState fields. The single field never
 mutated by any stage in the ok_dgvm pilot is **`lai`** — see §5
 caveat 2 (cover's INTENT(inout) on `lai` is for non-DGVM only).
 
@@ -252,12 +254,12 @@ caveat 2 (cover's INTENT(inout) on `lai` is for non-DGVM only).
 After each stage the shared state is shape-equivalent to the entry
 state: the same 32 fields, with the same shapes and dtypes, possibly
 mutated values. The composition is **state-preserving in shape**: each
-leaf takes a ChainState and returns a ChainState. This follows from each
+leaf takes a ModelState and returns a ModelState. This follows from each
 `_<op>_full_state` / `_<op>_wrapper` ending in
 `return dataclasses.replace(state, …mutated_fields…)` —
 `dataclasses.replace` preserves the shape of the input dataclass.
 
-The full 32-field ChainState tuple is present at every stage boundary
+The full 32-field ModelState tuple is present at every stage boundary
 in a stable canonical order. The WRITTEN tuples in §2 are a per-stage
 *subset* used by per-field equivalence to narrow attribution of
 divergences.
@@ -276,7 +278,7 @@ resp_growth, gpp_daily, height, npp_longterm, lai
 ## §4. Final state (stage_08_cover, alias `stage_out`)
 
 The final state returned by `step` is shape-identical to the entry state:
-same 32 ChainState fields, same shapes, same dtypes. Equivalence is evaluated
+same 32 ModelState fields, same shapes, same dtypes. Equivalence is evaluated
 **field-by-field** at the final boundary using the tolerance criteria:
 
 - `ABS_TOL = 1e-10`
@@ -290,16 +292,16 @@ attribution is possible when divergence emerges.
 
 ### §4.1 Non-state diagnostics (NOT part of the contract)
 
-The step also returns two diagnostics outside the ChainState:
+The step also returns two diagnostics outside the ModelState:
 
 - `co2_fire` — fire-side CO2 diagnostic. Fortran fire declares it
   INTENT(out); Fortran cover declares it INTENT(inout). The JAX
-  wrapper threads it via a separate kwarg, not via ChainState.
+  wrapper threads it via a separate kwarg, not via ModelState.
 - `mortality` — per-PFT mortality rate from gap (light's Fortran
   INTENT(inout) declaration on `mortality` is a mis-declaration; the
   subroutine body never writes it — see §5 caveat 4).
 
-These are not ChainState fields.
+These are not ModelState fields.
 
 ## §5. Field provenance and known caveats
 
@@ -346,22 +348,22 @@ Fortran INTENT declarations where they diverge.
   only computes a local `light_death` array.
 - **Composition semantics**: the `mortality` consumed by establish (stage 6)
   is gap's (stage 2) output, threaded by `step`.
-- **Contract treatment**: `mortality` is not in ChainState.
+- **Contract treatment**: `mortality` is not in ModelState.
 
 ### §5.5 `co2_fire` — INTENT(out) on fire, INTENT(inout) on cover
 
 - **Fortran**: fire declares INTENT(out); cover declares INTENT(inout).
-- **JAX**: not a ChainState field; threaded through cover via the
+- **JAX**: not a ModelState field; threaded through cover via the
   `co2_fire` kwarg.
 - **Known incomplete**: the JAX cover omits the `co2_fire` dilution
   rescale term. This is a known numerical caveat, not a schema
   disagreement. Per-field equivalence at the composition level will surface
   it if a sample exercises a cover-delta-positive cell.
-- **Contract treatment**: not in ChainState; see §4.1.
+- **Contract treatment**: not in ModelState; see §4.1.
 
 ### §5.6 Booleans — represented as int 0/1 on wire
 
-- `PFTpresent` and `senescence` are Python `bool` in ChainState but
+- `PFTpresent` and `senescence` are Python `bool` in ModelState but
   may be emitted as int32 (0/1) in serialized form.
 - **Contract treatment**: dtype in the shared-state dict is bool.
   Parsers MUST cast 0/1 → bool when building the shared-state dict so
@@ -383,7 +385,7 @@ ORCHIDEE Fortran sources (upstream, not shipped in this repo):
 
 In-repo sources:
 
-- `dynamics/state.py` — `STAGES`, `OPERATORS`, and the `ChainState`
+- `dynamics/state.py` — `STAGES`, `OPERATORS`, and the `ModelState`
   dataclass (32 fields), `default_initial_state`, `default_forcings`.
 - `dynamics/step.py` — `step(state, forcings) -> state`: the pure
   DGVM composition.
