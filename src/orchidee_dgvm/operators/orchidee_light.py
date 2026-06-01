@@ -1,14 +1,8 @@
 """JAX candidate re-implementation of ORCHIDEE SUBROUTINE `light`.
 
-Extracted from the K round-005 DGVM-chain composer's `_light_dgvm`
-leaf-function (jax_composer.py:1054-1184 in
-`resources/explorations/v1-archived/K-operator-composition/rounds/
-round-005/outputs/composition/`). The DGVM branch is lifted verbatim
-and standalone-wrapped. The non-DGVM branch (static-vegetation /
-agricultural-PFT path; lpj_light.f90:340-373) is authored fresh here
-from the Fortran source-of-record (also visible in
-`probe_chain.F90:865-895`) — the K round-005 composer never witnessed
-ok_dgvm=.FALSE., so its `_light_full_state` placeholder raised.
+The DGVM branch (`lpj_light.f90:198-339`) and the non-DGVM branch
+(static-vegetation / agricultural-PFT path; `lpj_light.f90:340-373`)
+are both implemented here.
 
 Operator-target
 ---------------
@@ -48,11 +42,10 @@ jax.config.update("jax_enable_x64", True)  # mandatory float64
 
 
 # ===========================================================================
-# Output-port surface — the 5 INTENT(inout) ports in the probe's
-# stdout-emission order. `mortality` is declared INTENT(inout) in the source
-# SUBROUTINE but the body never writes to it (round-005 composer comment at
-# jax_composer.py:1958-1996); it is still emitted so the equivalence loop
-# can verify the no-op invariance.
+# Output-port surface — the 5 INTENT(inout) ports. `mortality` is declared
+# INTENT(inout) in the source SUBROUTINE but the body never writes to it
+# (lpj_light.f90:198-572); it is still emitted so the equivalence loop can
+# verify the no-op invariance.
 # ===========================================================================
 OUTPUT_PORTS: tuple[str, ...] = (
     "ind", "biomass", "veget_lastlight", "bm_to_litter", "mortality",
@@ -60,8 +53,7 @@ OUTPUT_PORTS: tuple[str, ...] = (
 
 
 # ---------------------------------------------------------------------------
-# Closures — source-pinned numeric constants. Mirrors the round-005 composer
-# closure section (jax_composer.py:185-218); only the symbols light reads
+# Closures — source-pinned numeric constants; only the symbols light reads
 # from sibling Fortran modules are carried here.
 # ---------------------------------------------------------------------------
 class Closures:
@@ -225,8 +217,7 @@ def light(
 
     if ok_dgvm:
         # =====================================================================
-        # DGVM branch — lpj_light.f90:198-339 (probe_chain.F90:738-863).
-        # Vendored verbatim from K round-005 _light_dgvm (jax_composer.py:1054-1184).
+        # DGVM branch — lpj_light.f90:198-339.
         # =====================================================================
 
         # §2.1 fracnat = 1 - SUM(agri veget_cov_max) over PFTs 1..nvm-1
@@ -361,10 +352,7 @@ def light(
 
     else:
         # =====================================================================
-        # Non-DGVM branch — lpj_light.f90:340-373 (probe_chain.F90:865-895).
-        # Authored fresh from the source-of-record; the K round-005 composer
-        # never witnessed ok_dgvm=.FALSE., so its leaf functions did not
-        # include this arm.
+        # Non-DGVM branch — lpj_light.f90:340-373.
         #
         # Body per PFT j=2..nvm  IF (natural(j)):
         #   lai_ind = sla(j)*lm_lastyearmax / (ind*cn_ind)  WHERE ind*cn_ind > min

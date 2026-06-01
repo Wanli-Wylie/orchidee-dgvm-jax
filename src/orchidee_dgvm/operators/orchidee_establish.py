@@ -1,10 +1,6 @@
 """JAX candidate re-implementation of ORCHIDEE SUBROUTINE `establish`.
 
-Vendored from the contract-stress-test round-001 writing-jax workspace (see
-resources/explorations/contract-stress-test/.../establish/jax_op.py on the
-`main` branch). `OUTPUT_PORTS` is lifted here from the original
-`alignment_run.py` so the port list lives next to the op rather than
-in a harness.
+`OUTPUT_PORTS` is declared here so the port list lives next to the op.
 
 Operator-target
 ---------------
@@ -47,9 +43,7 @@ jax.config.update("jax_enable_x64", True)  # mandatory float64
 
 
 # ===========================================================================
-# Output-port surface — the 9 INTENT(inout) ports, in the round-002 probe's
-# stdout-emission order. Vendored from the original `alignment_run.py`
-# `OUTPUT_PORTS` constant so the port list lives next to the op.
+# Output-port surface — the 9 INTENT(inout) ports, in source arglist order.
 # ===========================================================================
 OUTPUT_PORTS: tuple[str, ...] = (
     "ind", "everywhere", "co2_to_bm", "woodmass_ind", "age",
@@ -60,21 +54,16 @@ OUTPUT_PORTS: tuple[str, ...] = (
 # ===========================================================================
 # Closures — module-scope numeric closure the establish body reads from sibling
 # ORCHIDEE modules (constantes_var.f90 / constantes_mtc.f90 / stomate_data.f90 /
-# grid.f90 / time.f90). Values are sourced from the canonical closures package
-# at `closures/orchidee/{pft_tables,establish}.py` (source-of-record citations
-# live there). This `Closures` class is a thin local lookup — atomic establish
-# JAX and the DGVM-STOMATE chain oracle/workbench import the same closure
-# values so atomic-vs-chain divergences in PFT tables or sapling derivation
-# cannot exist. See `log/exploration-mode/20260527-NNN.md` for the rollout
-# rationale.
+# grid.f90 / time.f90). Values are sourced from ``orchidee_dgvm.pft``
+# (source-of-record citations live there). This `Closures` class is a thin
+# local lookup — the operator and the DGVM-STOMATE chain import the same
+# closure values so PFT-table or sapling-derivation divergences cannot exist.
 # ===========================================================================
 class Closures:
     """Lowered module-scope closure for `establish` (compile-time bake).
 
-    Surface is preserved verbatim from the round-001 vendored
-    implementation; values are re-bound here from
-    ``orchidee_dgvm.pft.{pft_tables, establish}`` instead of being
-    inlined as ClassVar literals.
+    Values are bound from ``orchidee_dgvm.pft.{pft_tables, establish}``
+    rather than inlined as ClassVar literals.
     """
 
     # ---- shape-axis extents ----
@@ -637,9 +626,8 @@ def establish(
         # age distribution from before this establishment event). In
         # non-pathological regimes biomass[ileaf] is O(0.1) or larger,
         # so this change is a no-op there. The same transformation is
-        # applied symmetrically to the Fortran probe and the workbench
+        # applied symmetrically to the Fortran reference and the chain
         # so atomic and chain equivalence remain self-consistent.
-        # See log/exploration-mode/20260527-NNN.md for the rationale.
         lf_threshold = 2.0 * C.MIN_STOMATE
         lf_mask = biomass_c[:, j, C.ILEAF] > lf_threshold
         lf0_new = leaf_mass_young / biomass_c[:, j, C.ILEAF]

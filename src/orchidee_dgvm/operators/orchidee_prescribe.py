@@ -1,10 +1,7 @@
 """JAX candidate re-implementation of ORCHIDEE SUBROUTINE `prescribe`.
 
-Vendored from the contract-stress-test round-001 writing-jax workspace (see
-resources/explorations/contract-stress-test/.../prescribe/jax_op.py on the
-`main` branch). The numerical body is unchanged. `OUTPUT_PORTS` is lifted here
-from the original `alignment_run.py` so the port list lives next to the op
-rather than in a harness.
+The numerical body is unchanged. `OUTPUT_PORTS` is declared here so the port
+list lives next to the op.
 
 Source-of-record
 ----------------
@@ -39,9 +36,8 @@ jax.config.update("jax_enable_x64", True)  # mandatory float64
 
 
 # ===========================================================================
-# Output-port surface — the 8 INTENT(inout) ports, in the round-002 probe's
-# stdout-emission order. Vendored from the original `alignment_run.py`
-# `OUTPUT_PORTS` constant so the port list lives next to the op.
+# Output-port surface — the 8 INTENT(inout) ports, in source INTENT(inout)
+# declaration order.
 # ===========================================================================
 OUTPUT_PORTS: tuple[str, ...] = (
     "PFTpresent", "everywhere", "when_growthinit", "biomass",
@@ -100,8 +96,7 @@ class Inputs:
     """`prescribe` input port surface.
 
     The 2 source INTENT(in) + 8 source INTENT(inout) ports of
-    `stomate_prescribe.f90:98-115`, plus the per-PFT closure tables the
-    round-002 probe wire-stages.
+    `stomate_prescribe.f90:98-115`, plus the per-PFT closure tables.
     """
 
     # --- source INTENT(in) ports ------------------------------------------
@@ -198,8 +193,8 @@ def prescribe(
     ok_dgvm = ok_dgvm_i != 0
     lpj_gap_const_mort = lpj_gap_const_mort_i != 0
     restart_none = restart_none_i != 0
-    # `firstcall_prescribe` is the module SAVE flag; the round-002 probe calls
-    # `prescribe_clear` before every case so it is TRUE per case.
+    # `firstcall_prescribe` is the module SAVE flag; it is taken as TRUE here
+    # (first-call initialization path).
     firstcall = True
 
     veget = inputs.veget_cov_max

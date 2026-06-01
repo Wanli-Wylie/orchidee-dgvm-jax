@@ -1,18 +1,12 @@
 """Real-data forcing builder for the DGVM-STOMATE chain forward run.
 
-Host-local PREREQUISITE for the ``orchidee.dgvm_stomate.jax_route_real`` atom —
-analogous to the oracle binaries' ``build.sh``: the recipe is committed, the
-bytes are not. Builds the chain's 5 observable boundary forcings
+Builds the chain's 5 observable boundary forcings
 (``precip_annual``, ``gdd0``, ``t2m_daily``, ``t2m_min_daily``, ``resolution``)
 on the land cells of a regular global lat/lon grid from WorldClim 2.1 climate
 tiles, plus the lat/lon grid arrays the geomap analysis needs.
 
-The validated reference is the channel POC
-(``research/orchidee-chain-real-input-geomap/poc_driver.py`` /
-``05-feasibility-poc.md``); this module is the committed, reusable form.
-
 WorldClim prerequisite (no auth, ~87 MB; unzip the tiles into ``data_dir``,
-which defaults to ``chains/orchidee/dgvm_stomate/data/``)::
+which defaults to ``chain/data/``)::
 
     mkdir -p <data_dir> && cd <data_dir>
     curl -L -O https://geodata.ucdavis.edu/climate/worldclim/2_1/base/wc2.1_10m_bio.zip
@@ -20,9 +14,8 @@ which defaults to ``chains/orchidee/dgvm_stomate/data/``)::
     unzip -o wc2.1_10m_bio.zip && unzip -o wc2.1_10m_tavg.zip
 
 WorldClim 2.1 is free for academic/non-commercial use but its tiles may NOT be
-redistributed (so ``chains/**/data/`` is git-ignored). For a redistributable
-pipeline substitute CHELSA (CC-BY); see
-``research/orchidee-chain-real-input-geomap/02-data-sourcing.md`` §2.2.
+redistributed (so ``chain/data/`` is git-ignored). For a redistributable
+pipeline substitute CHELSA (CC-BY); see the research folder for sourcing notes.
 
 Heavy geo deps (``rasterio``, ``global_land_mask``) are imported lazily inside
 the build path, so loading a cached forcing npz needs neither.

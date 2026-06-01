@@ -1,17 +1,10 @@
 """JAX candidate re-implementation of ORCHIDEE SUBROUTINE `gap`.
 
-Vendored from the round-005 DGVM-chain JAX composer's `_gap_full_state` leaf
-function (see resources/explorations/v1-archived/K-operator-composition/
-rounds/round-005/outputs/composition/jax_composer.py lines 901-1029 on the
-`main` branch). The numerical body is unchanged; the chain-state plumbing is
-replaced with a standalone `Inputs`/`Outputs` pair matching the gap probe's
-port surface.
-
 Operator-target
 ---------------
-`SUBROUTINE gap` extracted from round-005 chain probe at
-probe_chain.F90:582-694 (mirrors ORCHIDEE source-of-record
-`src_stomate/lpj_gap.f90:117-341`).
+`SUBROUTINE gap` @ `src_stomate/lpj_gap.f90:117-341`
+@ ORCHIDEE source-of-record, anyearth monorepo HEAD
+`79e97066f747f84894ecdbcbda0d54f9f7db5d18`.
 
 Pattern composition: gap = D2 ∘ A5 ∘ B3
 - D2 : scalar mode-flag dispatch (`ok_dgvm`, `lpj_gap_const_mort`) — encoded as
@@ -49,7 +42,7 @@ OUTPUT_PORTS: tuple[str, ...] = (
     "bm_to_litter",
 )
 
-# Per-port rank for shape reconstruction (oracle uses this).
+# Per-port rank for shape reconstruction.
 _PORT_RANK: dict[str, int] = {
     "mortality": 2,
     "biomass": 4,
@@ -61,16 +54,14 @@ _PORT_RANK: dict[str, int] = {
 # =============================================================================
 # §1  Closures classvar — module-scope numeric closure the gap body reads from
 #     sibling Fortran modules, lowered into compile-time class attributes.
-#     Values lifted verbatim from round-005 probe_chain.F90 module preamble
-#     (Section A/B/C: lines 49-209).
 # =============================================================================
 class Closures:
     """Lowered module-scope closure for `gap`."""
 
     # ---- physical-semantic shape-axis extents (pinned) ----
-    NVM: ClassVar[int] = 13          # probe_chain.F90:52
-    NPARTS: ClassVar[int] = 8        # probe_chain.F90:53
-    NELEMENTS: ClassVar[int] = 1     # probe_chain.F90:54
+    NVM: ClassVar[int] = 13          # pft_parameters_var.f90:37
+    NPARTS: ClassVar[int] = 8        # constantes_var.f90:161
+    NELEMENTS: ClassVar[int] = 1     # constantes_var.f90:185
 
     # ---- biomass-compartment index-base constants (0-based JAX; Fortran 1-based)
     ILEAF: ClassVar[int] = 0         # Fortran ileaf = 1
@@ -83,7 +74,7 @@ class Closures:
     ICARBRES: ClassVar[int] = 7      # Fortran icarbres = 8
     ICARBON: ClassVar[int] = 0       # Fortran icarbon = 1
 
-    # ---- numeric / threshold constants (probe_chain.F90:94-116) ----
+    # ---- numeric / threshold constants (constantes_var.f90) ----
     ZERO: ClassVar[float] = 0.0
     UN: ClassVar[float] = 1.0
     UNDEF: ClassVar[float] = -9999.0
@@ -97,7 +88,7 @@ class Closures:
     COLDNESS_MORT: ClassVar[float] = 0.04
     ONE_YEAR: ClassVar[float] = 365.0
 
-    # ---- PFT-table arrays (length NVM=13; probe_chain.F90:157-191) ----
+    # ---- PFT-table arrays (length NVM=13; pft_parameters_var.f90) ----
     IS_TREE: ClassVar[tuple[bool, ...]] = (
         False, True, True, True, True, True, True,
         True, True, False, False, False, False,
@@ -170,7 +161,7 @@ jax.tree_util.register_dataclass(
 
 
 # =============================================================================
-# §3  Helper — replica of jax_composer.py `_safe_div`.
+# §3  Helper — zero-denominator guard for division.
 # =============================================================================
 def _safe_div(x: jax.Array) -> jax.Array:
     """Return `x` where |x|>0 else 1 — guards `a / x` against zero division."""
@@ -178,8 +169,7 @@ def _safe_div(x: jax.Array) -> jax.Array:
 
 
 # =============================================================================
-# §4  The operator body. Vendored from jax_composer.py:_gap_full_state with
-#     the chain-state plumbing replaced by the standalone Inputs/Outputs pair.
+# §4  The operator body.
 # =============================================================================
 def gap(inputs: Inputs, *, probe_id: str = "",
         ok_dgvm_i: int = 1, lpj_gap_const_mort_i: int = 0) -> Outputs:

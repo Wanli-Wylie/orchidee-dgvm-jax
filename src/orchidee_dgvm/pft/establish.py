@@ -4,13 +4,10 @@
 ``migrate``, and ``maxdia``.
 
 This module is the **canonical source** for the establish-specific
-numeric closure shared between the atomic establish JAX leaf
-(``atoms/orchidee/establish/jax_op.py``), the atomic establish Fortran
-probe (``atoms/orchidee/establish/source/probe_establish.F90``), and the
-chain workbench's establish stage (``workbench/probe_chain.F90``). The
-chain oracle for the DGVM-STOMATE chain imports the same values so the
-two systems agree on closures (otherwise stage 06 ``leaf_frac`` diverges,
-see ``log/exploration-mode/20260527-NNN.md``).
+numeric closure used by the establish JAX leaf
+(``orchidee_dgvm.operators.orchidee_establish``) and every other
+chain consumer that depends on these values (otherwise stage 06
+``leaf_frac`` diverges, see ``log/exploration-mode/20260527-NNN.md``).
 
 Provenance: per-row citations point at
 ``src_parameters/constantes_var.f90`` (numeric constants) and

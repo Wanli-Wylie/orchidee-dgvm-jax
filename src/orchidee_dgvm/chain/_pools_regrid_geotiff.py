@@ -30,9 +30,9 @@ Heavy geo deps (``rasterio``, ``global_land_mask``) are imported lazily.
 
 Run env (from repo root)::
 
-    PYTHONPATH=$PWD uv run --no-project --with rasterio --with numpy \
+    uv run --no-project --with rasterio --with numpy \
         --with global_land_mask python \
-        chains/orchidee/dgvm_stomate/_pools_regrid_geotiff.py
+        -m orchidee_dgvm.chain._pools_regrid_geotiff
 """
 
 from __future__ import annotations

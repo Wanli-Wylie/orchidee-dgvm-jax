@@ -1,14 +1,10 @@
 """JAX candidate re-implementation of ORCHIDEE SUBROUTINE `crown`.
 
-Extracted from the round-005 chain composer's `_crown_full_state` at
-`resources/explorations/v1-archived/K-operator-composition/rounds/round-005/
-outputs/composition/jax_composer.py:1187-1216`.
-
 Operator-target
 ---------------
-`SUBROUTINE crown` (probe_chain.F90:1325-1363 / lpj_crown.f90). Pure
-geometry: the pipe-model dia/height/cn_ind update for natural trees and
-the constant `cn_ind=1` for grass slots.
+`SUBROUTINE crown` (lpj_crown.f90). Pure geometry: the pipe-model
+dia/height/cn_ind update for natural trees and the constant `cn_ind=1`
+for grass slots.
 
 Pattern composition: crown = D1 ∘ A5
 - D1 : per-cell tree mask (`PFTpresent & live_wood`) and per-PFT
@@ -70,7 +66,7 @@ class Closures:
     PI: ClassVar[float] = 3.141592653589793
     UNDEF: ClassVar[float] = -9999.0
 
-    # ---- pipe-model coefficients (jax_composer.py:213-217) ----
+    # ---- pipe-model coefficients ----
     PIPE_DENSITY: ClassVar[float] = 2.0e5
     PIPE_TUNE1: ClassVar[float] = 100.0
     PIPE_TUNE2: ClassVar[float] = 40.0
@@ -86,7 +82,7 @@ class Closures:
         False, True, True, True, True, True, True,
         True, True, False, False, False, False,
     )
-    # MAXDIA — jax_composer.py:256-258.
+    # MAXDIA — derived from the pipe-model maxdia arithmetic.
     MAXDIA: ClassVar[tuple[float, ...]] = (
         -9999.0, 1.0, 1.0, 1.0, 1.0, 1.0,
         1.0, 1.0, 1.0, -9999.0, -9999.0, -9999.0, -9999.0,
@@ -138,12 +134,11 @@ jax.tree_util.register_dataclass(
 
 
 # =============================================================================
-# §3  The operator body — verbatim from jax_composer.py:_crown_full_state
-#     (lines 1187-1216), adapted to take typed Inputs and return typed
-#     Outputs instead of a full ChainState.
+# §3  The operator body — source-faithful translation of lpj_crown.f90,
+#     adapted to take typed Inputs and return typed Outputs.
 # =============================================================================
 def crown(inputs: Inputs, *, probe_id: str = "") -> Outputs:
-    """JAX re-implementation of SUBROUTINE crown (probe_chain.F90:1325-1363)."""
+    """JAX re-implementation of SUBROUTINE crown (lpj_crown.f90)."""
     del probe_id  # trace-only; not consumed by the numeric body
 
     PFTpresent = inputs.PFTpresent

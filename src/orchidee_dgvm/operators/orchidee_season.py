@@ -1,11 +1,7 @@
 """JAX candidate re-implementation of ORCHIDEE SUBROUTINE `season`.
 
-Vendored from the contract-stress-test round-001 writing-jax workspace (see
-resources/explorations/contract-stress-test/.../season/jax_op.py on the
-`main` branch). The numerical body is unchanged. `OUTPUT_PORTS` is lifted
-here from the original `alignment_run.py` (its
-implicit list = the `Outputs` dataclass `_dc_fields` order, which matches
-the round-002 probe's stdout marker order in probe_season.F90:1305-1343).
+The numerical body is unchanged. `OUTPUT_PORTS` mirrors the `Outputs`
+dataclass `_dc_fields` declaration order.
 
 Operator-target
 ---------------
@@ -27,9 +23,9 @@ Pattern composition: season = D2 ∘ D1 ∘ A5 ∘ A4 ∘ F5
 Shape-axis encoding:
 - `npts`      : runtime-generic — read from `.shape[0]` at trace time.
 - `nvm`       : pinned — `Closures.NVM=13`. Per-PFT tables are static-unrolled.
-- `nslm`      : pinned at the sampler/probe level (CWRR deployment value 11);
-                visible signature axis carried by tsoil/soilhum-family arrays
-                and read from `.shape` at trace time.
+- `nslm`      : pinned at the CWRR deployment value 11; visible signature axis
+                carried by tsoil/soilhum-family arrays and read from `.shape`
+                at trace time.
 - `nparts`    : pinned — visible signature axis on biomass / turnover arrays.
 - `nelements` : pinned — visible signature axis on biomass / turnover arrays.
 """
@@ -46,8 +42,7 @@ jax.config.update("jax_enable_x64", True)  # mandatory float64
 
 
 # ===========================================================================
-# Output-port surface — the 39 INTENT(inout) / INTENT(out) ports in the
-# round-002 probe's stdout-emission order (probe_season.F90:1305-1343).
+# Output-port surface — the 39 INTENT(inout) / INTENT(out) ports.
 # Mirrors the `Outputs` dataclass field declaration order below.
 # ===========================================================================
 OUTPUT_PORTS: tuple[str, ...] = (
@@ -75,44 +70,37 @@ OUTPUT_PORTS: tuple[str, ...] = (
 
 # =============================================================================
 # Closures classvar — module-scope numeric closure the source body reads from
-# sibling Fortran modules, lowered per `locality.md §3.2` with per-row
-# source-line provenance. Closure-staging pattern: compile-time
-# class-attribute bake (`locality.md §6.1`).
+# sibling Fortran modules, lowered as a compile-time class-attribute bake.
+# Per-row source-line provenance is cited in the comments below.
 #
 # Values are the source-of-record defaults at the cited file:line for the
-# standard 13-PFT ORCHIDEE deployment, re-read from the ORCHIDEE source at the
-# pinned commit. They agree with the round-002 probe `closure_season` MODULE
-# (oracle.md §3) — the probe is a cross-check, not the derivation substrate.
+# standard 13-PFT ORCHIDEE deployment.
 # =============================================================================
 class Closures:
     """Source-pinned constants, tables, and the one pinned physical-semantic
     shape axis (`NVM`) for the `season` JAX candidate.
 
-    Shape-axis discipline (`target.md §1.3`, `locality.md §3.2`):
+    Shape-axis discipline:
       - `npts`      — spatial-extent / runtime-generic: read from `.shape`,
                       NEVER a Closures attribute (absent here).
-      - `nvm`       — physical-semantic / oracle-promise `pinned`:
-                      `Closures.NVM = 13`. The candidate is a witness of the
-                      13-PFT deployment. Divergence: the source binds `nvm`
-                      at runtime via `getin_p('NVM')` (control.f90:350);
-                      this candidate pins it — recorded in `response.md §1`.
-                      `NVM` is pinned because the per-PFT closure tables
-                      (`NATURAL`, `LEAF_TAB`, ... below) are length-13
-                      source literals indexed by the PFT loop; the JAX body
-                      static-unrolls `for j in range(1, NVM)` and the table
-                      lookups must be Python-static.
+      - `nvm`       — physical-semantic / pinned: `Closures.NVM = 13`. The
+                      candidate witnesses the 13-PFT deployment. The source
+                      binds `nvm` at runtime via `getin_p('NVM')`
+                      (control.f90:350); this candidate pins it. `NVM` is
+                      pinned because the per-PFT closure tables (`NATURAL`,
+                      `LEAF_TAB`, ... below) are length-13 source literals
+                      indexed by the PFT loop; the JAX body static-unrolls
+                      `for j in range(1, NVM)` and the table lookups must
+                      be Python-static.
       - `nslm`, `nparts`, `nelements` — physical-semantic, NOT pinned in
                       `Closures`: they are visible signature axes carried by
                       `Inputs`/`Outputs` array fields and read from `.shape`
-                      at trace time (`preserved-as-source` per the round-002
-                      per-axis record; `oracle.md §8`). The body never
-                      indexes `nslm` / `nparts` / `nelements` with a
+                      at trace time. The body never indexes these with a
                       Python-static loop, so they need not be pinned.
     """
 
     # --- pinned physical-semantic shape axis (support mode) -----------------
     NVM: ClassVar[int] = 13      # PFT count; pft_parameters_var.f90:37 SAVE default.
-                                 # per-axis record: physical-semantic / pinned.
 
     # --- index-base constants (Fortran 1-based -> Python 0-based) -----------
     ILEAF: ClassVar[int] = 0          # constantes_var.f90:153  ileaf = 1
@@ -222,7 +210,7 @@ class Closures:
         -9999.0, -9999.0, -9999.0, 0.03125, 0.0, 0.0315, 0.0,
     )
 
-    # --- deployment-pinned mode flag defaults (oracle.md §3.4) -------------
+    # --- deployment-pinned mode flag defaults --------------------------------
     OK_STOMATE_DEFAULT: ClassVar[int] = 1   # ok_stomate = .TRUE.
     OK_DGVM_DEFAULT: ClassVar[int] = 0      # ok_dgvm = .FALSE.
 
@@ -236,15 +224,14 @@ class Closures:
 # =============================================================================
 # Typed pytree I/O dataclasses.
 #
-# Backend: plain @dataclass(frozen=True) + manual jax.tree_util.register_dataclass
-# (the closed-bundle reference convention, `workspace.md §5.2`).
+# Backend: plain @dataclass(frozen=True) + manual jax.tree_util.register_dataclass.
 #
-# INTENT(inout) port-naming convention: SHARED NAME across Inputs and Outputs
-# (`workspace.md §5.5`) — the source SUBROUTINE port name appears verbatim on
-# both sides (e.g. `moiavail_month` on Inputs and on Outputs).
+# INTENT(inout) port-naming convention: SHARED NAME across Inputs and Outputs —
+# the source SUBROUTINE port name appears verbatim on both sides
+# (e.g. `moiavail_month` on Inputs and on Outputs).
 #
 # `t2m_min_daily` (source INTENT(in) at stomate_season.f90:219) is
-# body-inactive — DROPPED from Inputs (`locality.md §4.1`; see response.md §3).
+# body-inactive and is DROPPED from Inputs.
 # =============================================================================
 @dataclass(frozen=True)
 class Inputs:
@@ -253,7 +240,7 @@ class Inputs:
     Field set = 16 active INTENT(in) array ports + 38 INTENT(inout) ports +
     3 scalars (`dt`, `tau_longterm`, `julian_diff`). `t2m_min_daily` is
     dropped (body-inactive). `npts` is NOT a field — read from `.shape[0]`.
-    `last_ts_year` is NOT a field — it is a traced `**params` mode flag.
+    `last_ts_year` is NOT a field — it is a traced keyword mode flag.
 
     Per-field dtype: float64 for value ports, bool for `begin_leaves`.
     Shape axes use symbolic keys; `npts` is runtime-derived, `nvm`/`nslm`/
@@ -326,10 +313,8 @@ class Outputs:
     """`season` output port surface — 1 INTENT(out) + 38 INTENT(inout) ports
     re-emitted post-update (39 fields total). Shared-name convention.
 
-    Order matches the round-002 probe's stdout marker order
-    (`probe_season.F90` `wr*` call sequence) for harness convenience; the
-    comparison surface is name-keyed (`protocol.md §6.3`), so order is not
-    load-bearing for correctness.
+    Field order mirrors the `OUTPUT_PORTS` tuple; the comparison surface is
+    name-keyed, so order is not load-bearing for correctness.
     """
 
     tau_longterm: jax.Array           # ()
@@ -373,7 +358,7 @@ class Outputs:
     turnover_longterm: jax.Array      # (npts, nvm, nparts, nelements)
 
 
-# --- mandatory pytree registration (workspace.md §5.4, protocol.md §3.1) ----
+# --- mandatory pytree registration -------------------------------------------
 jax.tree_util.register_dataclass(
     Inputs,
     data_fields=[f.name for f in _dc_fields(Inputs)],
@@ -389,13 +374,12 @@ jax.tree_util.register_dataclass(
 # =============================================================================
 # Embedded helper — downward_solar_flux (solar.f90:288-596).
 #
-# Multi-SUBROUTINE locality (`locality.md §5`): the helper is embedded as an
-# inner module-private function. It is a cell-local computation (each grid
-# point computes its own flux from its own latitude); `season` calls it with
-# nband=1 and reads only `solad` (the §6 gdd_init_date update). The orbital
-# constants (ecc/perh/xob/step) are SAVE-init values lowered into `Closures`
-# — the source's `lstep_init` first-call orbital read; the namelist getin_p
-# overrides are severed (source defaults stand, oracle.md §6).
+# Embedded as a module-private function. It is a cell-local computation (each
+# grid point computes its own flux from its own latitude); `season` calls it
+# with nband=1 and reads only `solad` (the §6 gdd_init_date update). The
+# orbital constants (ecc/perh/xob/step) are SAVE-init values lowered into
+# `Closures` from the source's `lstep_init` first-call orbital read; the
+# namelist getin_p overrides are severed (source defaults stand).
 # =============================================================================
 def _downward_solar_flux(latitude: jax.Array, jday: jax.Array) -> jax.Array:
     """Direct downward solar flux `solad[:, 0]` at nband=1, rtime=12., cloud=0.
@@ -488,11 +472,11 @@ def season(
         the sampler sweeps it 50/50. May be passed as a 0/1 int, a bool, or
         a traced scalar.
     probe_id : str
-        Trace-label token (`target.md §7.9`); not consumed by the body.
+        Trace-label token; not consumed by the body.
     ok_stomate_i, ok_dgvm_i : int
         STATIC mode flags (`stomate_season.f90:1161, 1185`); the witnessed
-        deployment is `ok_stomate=1, ok_dgvm=0` (oracle.md §3.4). Listed in
-        `static_argnames`; the §19 branch structure is Python-static on them.
+        deployment is `ok_stomate=1, ok_dgvm=0`. Listed in `static_argnames`;
+        the §19 branch structure is Python-static on them.
 
     Returns
     -------
@@ -587,10 +571,9 @@ def season(
 
     # =====================================================================
     # §1.3  first-call min_stomate-gated re-initializations.
-    # The probe calls season_clear() per case (probe_season.F90), so
-    # firstcall_season is .TRUE. on every witnessed case -> §1.3 always
-    # executes. Realized unconditionally (D2-static / D4 compile-out;
-    # locality.md §3.3). The diagnostic WRITEs at :341-354 are not arithmetic.
+    # `firstcall_season` is taken as .TRUE. on every witnessed case -> §1.3
+    # always executes. Realized unconditionally (D2-static / D4 compile-out).
+    # The diagnostic WRITEs at :341-354 are not arithmetic.
     # =====================================================================
     # :368-374  "monthly" moisture availability — SUM over PFTs 2..nvm (Python
     # slice [1:]); ABS(SUM(...)) < min_stomate -> set the WHOLE array (all PFTs)

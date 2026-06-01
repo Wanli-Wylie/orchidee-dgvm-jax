@@ -1,11 +1,5 @@
 """JAX candidate re-implementation of ORCHIDEE SUBROUTINE `kill`.
 
-Vendored from the contract-stress-test round-001 writing-jax workspace (see
-resources/explorations/contract-stress-test/.../kill/jax_op.py on the
-`main` branch). The numerical body is unchanged. `OUTPUT_PORTS` is lifted
-here from the original `alignment_run.py` so the port list lives next to
-the op rather than in a harness.
-
 Operator-target
 ---------------
 `SUBROUTINE kill` @ `src_stomate/lpj_kill.f90:63-262`
@@ -39,9 +33,7 @@ jax.config.update("jax_enable_x64", True)  # mandatory float64
 
 
 # ===========================================================================
-# Output-port surface — the 14 INTENT(inout) ports, in the round-002 probe's
-# stdout-emission order. Vendored from the original `alignment_run.py`
-# `OUTPUT_PORTS` constant so the port list lives next to the op.
+# Output-port surface — the 14 INTENT(inout) ports.
 # ===========================================================================
 OUTPUT_PORTS: tuple[str, ...] = (
     "senescence", "PFTpresent", "cn_ind", "ind", "RIP_time", "age",
@@ -49,8 +41,8 @@ OUTPUT_PORTS: tuple[str, ...] = (
     "leaf_age", "leaf_frac", "biomass", "bm_to_litter",
 )
 
-# Per-port rank for shape reconstruction (oracle uses this; kept here so the
-# port surface table lives next to the op).
+# Per-port rank for shape reconstruction; kept here so the
+# port surface table lives next to the op.
 _PORT_RANK: dict[str, int] = {
     "senescence": 2, "PFTpresent": 2, "cn_ind": 2, "ind": 2, "RIP_time": 2,
     "age": 2, "when_growthinit": 2, "everywhere": 2, "veget_cov_max": 2,

@@ -1,21 +1,17 @@
 """Atom: ORCHIDEE DGVM-STOMATE chain (JAX) as a forward model on real climate.
 
-The committed, framework-faithful form of the channel POC
-(``research/orchidee-chain-real-input-geomap/``). Instead of monkeypatching the
-sampler, it builds the synthetic entry state + boundary forcings, OVERWRITES
-only the 5 observable forcings with WorldClim-derived arrays (shape/dtype
-asserted), and routes through the shared ``jax_route.route_chain`` — so the
-synthetic chain (``jax_route.run``) and the Fortran-oracle equivalence are
-untouched.
+Builds the synthetic entry state + boundary forcings, OVERWRITES only the 5
+observable forcings with WorldClim-derived arrays (shape/dtype asserted), and
+routes through the shared ``jax_route.route_chain`` — so the synthetic chain
+(``jax_route.run``) is untouched.
 
-This is a FORWARD run, not a differential test: the scheduling Execution has a
-single Step (no oracle). The world map is produced by ``analysis/geomap.py``
+This is a FORWARD run. The world map is produced by ``analysis/geomap.py``
 over the landed artifacts; coordinates ride in the returned ``grid`` output,
 never in a schema.
 
 Prerequisite: WorldClim tiles (or a prebuilt forcing npz) in ``data_dir``
-(default ``chains/orchidee/dgvm_stomate/data/``). See ``forcing_real.py`` — its
-``load_or_build`` raises with the fetch recipe if absent.
+(default ``chain/data/``). See ``forcing_real.py`` — its ``load_or_build``
+raises with the fetch recipe if absent.
 """
 
 from __future__ import annotations
@@ -68,8 +64,7 @@ def build_real_inputs(
 
     Shared by the single-day forward atom (``run`` below) and the spin-up
     atom (``jax_route_spinup``); both call ``route_chain`` on this exact
-    setup, so the synthetic chain (``jax_route.run``) and the Fortran-oracle
-    equivalence stay untouched.
+    setup, so the synthetic chain (``jax_route.run``) is untouched.
     """
     ddir = Path(data_dir) if data_dir is not None else _DEFAULT_DATA_DIR
     forc = forcing_real.load_or_build(ddir, float(res_deg))

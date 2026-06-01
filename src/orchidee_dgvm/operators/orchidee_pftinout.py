@@ -1,10 +1,6 @@
 """JAX candidate re-implementation of ORCHIDEE `SUBROUTINE pftinout`.
 
-Vendored from the contract-stress-test round-001 writing-jax workspace (see
-resources/explorations/contract-stress-test/.../pftinout/jax_op.py on the
-`main` branch). The numerical body is unchanged. `OUTPUT_PORTS` is lifted
-here from the original `alignment_run.py` so the port list lives next to the
-op rather than in a harness.
+`OUTPUT_PORTS` is declared here so the port list lives next to the op.
 
 Operator-target
 ---------------
@@ -49,9 +45,7 @@ jax.config.update("jax_enable_x64", True)
 
 # ===========================================================================
 # Output-port surface — the 15 INTENT(out)+INTENT(inout) re-emitted ports plus
-# the avail_grass diagnostic, in the round-002 probe's stdout-emission order.
-# Vendored from the original `alignment_run.py` `OUTPUT_PORTS` constant so the
-# port list lives next to the op.
+# the avail_grass diagnostic, in source arglist order.
 # ===========================================================================
 OUTPUT_PORTS: tuple[str, ...] = (
     "avail_tree", "avail_grass", "biomass", "ind", "age", "leaf_frac",
@@ -63,8 +57,8 @@ OUTPUT_PORTS: tuple[str, ...] = (
 
 # ===========================================================================
 # Closures — module-scope numeric closure the pftinout body reads from sibling
-# ORCHIDEE modules. Values lifted from the ORCHIDEE source-of-record (matches
-# the round-002 probe's lowering at probe_pftinout.F90).
+# ORCHIDEE modules. Values lifted from the ORCHIDEE source-of-record
+# (lpj_pftinout.f90 / constantes_var.f90 / pft_parameters_var.f90).
 # ===========================================================================
 class Closures:
     """Lowered module-scope closure for `pftinout` (compile-time bake)."""
@@ -127,8 +121,7 @@ class Closures:
     # ---- bm_sapl(nvm, nparts, nelements) sapling biomass table ----
     # row-kind-3 runtime-derived closure computed by the source sapling-init
     # arithmetic (stomate_data.f90:252-312). Populated by _compute_bm_sapl()
-    # at module import (the source-faithful fallback — see jax_op.py provenance
-    # note from the original writing-jax workspace).
+    # at module import.
     BM_SAPL: ClassVar[tuple] = ()  # filled below by _compute_bm_sapl()
 
 

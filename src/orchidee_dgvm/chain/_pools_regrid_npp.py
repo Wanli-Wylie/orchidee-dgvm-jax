@@ -17,9 +17,9 @@ binned into the coarse grid. Each tile is streamed independently — the full
 
 Run env (from repo root)::
 
-    PYTHONPATH=$PWD uv run --no-project --with pyhdf --with pyproj \\
-        --with numpy --with global_land_mask python \\
-        chains/orchidee/dgvm_stomate/_pools_regrid_npp.py
+    uv run --no-project --with pyhdf --with pyproj \
+        --with numpy --with global_land_mask python \
+        -m orchidee_dgvm.chain._pools_regrid_npp
 """
 
 from __future__ import annotations

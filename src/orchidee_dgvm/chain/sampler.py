@@ -2,21 +2,12 @@
 
 Authors the shared-state schema: the chain stage list, what fields flow
 into the chain at entry, what passes between stages, what exits as the
-final state. Both `jax_route.py` and `oracle.py` consume this schema.
+final state. Both `jax_route.py` and downstream chain consumers use this
+schema.
 
 The contract is `shared_state.md` (version 1.0). This module implements
 its §1 (32-field ChainEntryState), §3 (full-ChainState emission set at
-every stage), and the deterministic chain-entry draw ported from
-round-005's `sampler/generator.py:make_chain_entry_state`.
-
-References:
-    resources/explorations/v1-archived/K-operator-composition/rounds/
-        round-005/outputs/sampler/generator.py
-            (main branch; defines make_chain_entry_state and emit_stdin)
-    resources/explorations/v1-archived/K-operator-composition/rounds/
-        round-005/outputs/composition/jax_composer.py
-            (main branch; the monolithic reference composer — DO NOT
-             vendor; use as ground truth for state-passing semantics)
+every stage), and the deterministic chain-entry draw.
 """
 
 from __future__ import annotations
@@ -28,7 +19,7 @@ import numpy as np
 
 
 # ---------------------------------------------------------------------------
-# Chain structure (concrete, from round-005)
+# Chain structure
 # ---------------------------------------------------------------------------
 
 CHAIN_STAGES: tuple[str, ...] = (
@@ -49,13 +40,13 @@ LEAF_OPERATORS: tuple[str, ...] = (
     "fire", "kill", "gap", "light", "establish", "crown", "cover",
 )
 """The 7 unique subroutines the 9 CALL sites invoke. Each must
-correspond to a leaf atom under atoms/orchidee/<op>/jax_op.py."""
+correspond to a leaf atom under ``orchidee_dgvm.operators``."""
 
 ABSORBED_LEAVES: tuple[str, ...] = (
     "fire", "kill", "gap", "light", "establish", "crown", "cover",
 )
-"""Leaf JAX atoms already absorbed on this branch — all 7 unique
-operators are now present under atoms/orchidee/<op>/."""
+"""Leaf JAX atoms present in ``orchidee_dgvm.operators`` — all 7 unique
+operators are available."""
 
 MISSING_LEAVES: tuple[str, ...] = ()
 """Leaf JAX atoms that must be absorbed before the chain is runnable.
@@ -64,8 +55,7 @@ operators (fire, kill, gap, light, establish, crown, cover)."""
 
 
 # ---------------------------------------------------------------------------
-# Dimensional constants (must match probe_chain.F90 and
-# jax_composer.py:164-172).
+# Dimensional constants (must match the leaf operators and shared_state.md).
 # ---------------------------------------------------------------------------
 
 NVM = 13
@@ -78,7 +68,7 @@ NCARB = 3
 NBPOOLS = 7
 NBNEIGHB = 8
 
-# 0-based pool / part / element / level indices (mirror round-005 sampler).
+# 0-based pool / part / element / level indices.
 ICARBON = 0
 IBARE = 0
 IMETABOLIC, ISTRUCTURAL = 0, 1
@@ -227,20 +217,17 @@ def stage_field_names(stage: str) -> tuple[str, ...]:
 
 
 # ---------------------------------------------------------------------------
-# Deterministic chain-entry draw (ported from round-005
-# sampler/generator.py:make_chain_entry_state).
+# Deterministic chain-entry draw.
 #
-# Departures from the reference:
-#   * RNG entry uses `numpy.random.default_rng(seed)` directly (no
-#     "+2000" offset). This is the locked sampler convention.
-#   * Returns a ChainEntryState dataclass instance instead of the
-#     round-005 dict-of-everything (which also carried forcings,
-#     diagnostics, and PFT-table closures that are not part of
-#     ChainState). The forcings/closures live in ChainInputs and are
-#     supplied by jax_route/oracle, not by this sampler.
-#   * `treat_expansion` is accepted for API symmetry with jax_route /
-#     oracle but does NOT affect the draw (it is a chain-mode flag, not
-#     a state field).
+# Convention notes:
+#   * RNG uses `numpy.random.default_rng(seed)` directly (no "+2000"
+#     offset). This is the locked sampler convention.
+#   * Returns a ChainEntryState dataclass instance; forcings and
+#     PFT-table closures live in ChainInputs and are supplied by
+#     jax_route, not by this sampler.
+#   * `treat_expansion` is accepted for API symmetry with jax_route
+#     but does NOT affect the draw (it is a chain-mode flag, not a
+#     state field).
 # ---------------------------------------------------------------------------
 
 def draw_entry_state(
@@ -430,18 +417,17 @@ def _entry_state_to_dict(entry: ChainEntryState) -> dict[str, Any]:
 #
 # Boundary conditions threaded into the leaf kernels' INTENT(in) ports
 # that live OUTSIDE ChainState (forcings, soil topology, last-year
-# memory, neighbour wrap). Both jax_route.py and oracle.py MUST import
-# and call this function — do not redefine in either consumer; the
-# integration test fails when the two sides derive forcings
-# independently.
+# memory, neighbour wrap). All chain consumers MUST import and call this
+# function — do not redefine it; independently redrawn forcings cause
+# silent divergence across stages.
 #
-# RNG seed offset is `+2000` (round-005 convention) to decouple the
-# forcings RNG stream from the entry-state RNG.
+# RNG seed offset is `+2000` to decouple the forcings RNG stream from
+# the entry-state RNG.
 # ---------------------------------------------------------------------------
 
 
 def _neighbours_fortran_1based(npts: int, nbneighb: int = NBNEIGHB) -> np.ndarray:
-    """Fortran 1-based 8-direction grid wrap (round-005 stencil)."""
+    """Fortran 1-based 8-direction grid wrap (synthetic periodic stencil)."""
     neigh = np.zeros((npts, nbneighb), dtype=np.int32)
     for i in range(npts):
         plus = i + 2 if i < npts - 1 else 1
@@ -457,13 +443,11 @@ def draw_chain_inputs(seed: int, npts: int) -> dict[str, np.ndarray]:
     """Deterministic chain boundary forcings keyed by ``(seed, npts)``.
 
     Returns a dict containing all forcings, topology, and last-year
-    memory the chain probes (JAX-side and Fortran-side) need beyond the
-    ChainEntryState. Magnitudes follow round-005
-    ``sampler/generator.py``.
+    memory the chain needs beyond the ChainEntryState.
 
     RNG seed offset ``+2000`` keeps this stream decoupled from the
     entry-state RNG (which uses ``seed`` directly). RNG call ORDER is
-    canonical here; both consumers must rely on this function rather
+    canonical here; all consumers must rely on this function rather
     than redrawing, otherwise stage outputs will diverge across the
     chain.
     """
@@ -521,8 +505,8 @@ def draw_chain_inputs(seed: int, npts: int) -> dict[str, np.ndarray]:
 def run(seed: int, npts: int, treat_expansion: bool = True) -> dict[str, Any]:
     """Framework shim: produces the entry-state artifact under one key.
 
-    Returns ``{"entry_state": dict_of_ndarrays}``. Both jax_route and
-    oracle internally call ``draw_entry_state(...)`` directly rather
+    Returns ``{"entry_state": dict_of_ndarrays}``. Callers that need
+    the full routing dict call ``draw_entry_state(...)`` directly rather
     than going through this dict round-trip.
     """
     entry = draw_entry_state(

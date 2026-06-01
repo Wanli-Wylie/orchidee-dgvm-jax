@@ -9,7 +9,7 @@ redistributed (``chains/**/data/`` is git-ignored). Source product::
 
     ESACCI-LC-L4-PFT-Map-300m-P1Y-2010-v2.0.8.nc
 
-expected at ``data_dir = chains/orchidee/dgvm_stomate/data/real_pools/landcover/``.
+expected at ``data_dir = chain/data/real_pools/landcover/``.
 
 The product holds 15 fractional-cover variables (int8, 0-100 % cover) on a full
 global 0.00278 deg grid (lon=129600, lat=64800), one per NetCDF subdataset
@@ -142,8 +142,7 @@ _C4_LIM = 30.0
 
 _FETCH_HINT = (
     "ESA-CCI PFT-Map NetCDF not found at {path}.\n"
-    "Place '{name}' (the 300 m P1Y 2010 v2.0.8 PFT map) under {data_dir}\n"
-    "(see chains/orchidee/dgvm_stomate/data/real_pools/INDEX.md / download.log)."
+    "Place '{name}' (the 300 m P1Y 2010 v2.0.8 PFT map) under {data_dir}."
 )
 
 

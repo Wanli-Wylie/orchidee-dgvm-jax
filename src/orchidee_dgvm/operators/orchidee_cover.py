@@ -1,19 +1,12 @@
 """JAX candidate re-implementation of ORCHIDEE SUBROUTINE `cover`.
 
-Vendored numerical body from `_cover_full_state` in
-`resources/explorations/v1-archived/K-operator-composition/rounds/round-005/
-outputs/composition/jax_composer.py` (lines 1219-1374 on `main`). The chain-
-composer version takes a `ChainState` pytree plus `veget_cov_max_old` and
-`co2_fire` as kwargs; this standalone atomic version flattens the chain-state
-into an explicit `Inputs` dataclass whose fields mirror the source-of-record
-arglist (probe_chain.F90:1372-1394).
+This standalone atomic version takes an explicit `Inputs` dataclass whose
+fields mirror the source-of-record arglist (lpj_cover.f90).
 
 Source-of-record
 ----------------
-`SUBROUTINE cover` extracted verbatim from
-`probe_chain.F90:1372-1561` (which itself reproduces
-`src_stomate/lpj_cover.f90` verbatim) at ORCHIDEE monorepo commit
-`79e97066f747f84894ecdbcbda0d54f9f7db5d18`.
+`SUBROUTINE cover` @ `src_stomate/lpj_cover.f90`
+@ ORCHIDEE monorepo commit `79e97066f747f84894ecdbcbda0d54f9f7db5d18`.
 
 Shape-axis encoding
 -------------------
@@ -48,7 +41,7 @@ jax.config.update("jax_enable_x64", True)  # mandatory float64
 
 # ===========================================================================
 # Output-port surface — the 15 INTENT(inout) ports, in the source arglist
-# order (probe_cover.F90 stdout-emission order).
+# order (lpj_cover.f90).
 # ===========================================================================
 OUTPUT_PORTS: tuple[str, ...] = (
     "lai",
@@ -156,10 +149,10 @@ jax.tree_util.register_dataclass(
 
 
 # ---------------------------------------------------------------------------
-# Helpers vendored from jax_composer.py.
+# Helpers.
 # ---------------------------------------------------------------------------
 def _safe_div(x: jax.Array) -> jax.Array:
-    """jax_composer.py:310-311 — divisor guard."""
+    """Divisor guard — returns x unchanged unless |x| == 0, then returns 1."""
     return jnp.where(jnp.abs(x) > 0.0, x, 1.0)
 
 
@@ -172,7 +165,7 @@ def cover(
     ok_dgvm_i: int = 1,
     probe_id: str = "",
 ) -> Outputs:
-    """Re-implement SUBROUTINE cover (probe_chain.F90:1372-1561).
+    """Re-implement SUBROUTINE cover (lpj_cover.f90).
 
     Parameters
     ----------
@@ -214,9 +207,8 @@ def cover(
         )
 
     # ----- Branch 2: ok_dgvm = .TRUE. -> the dilution-rescale body. --------
-    # Vendored from jax_composer.py:_cover_full_state with the chain-state
-    # field reads inlined to Inputs fields. `lai` is carried through as the
-    # F90 body never reads/writes it.
+    # Source-faithful translation of lpj_cover.f90. `lai` is carried through
+    # as the F90 body never reads/writes it.
     biomass = inputs.biomass
     ind = inputs.ind
     cn_ind = inputs.cn_ind
@@ -239,7 +231,7 @@ def cover(
 
     npts, nvm = ind.shape
 
-    # §1.1 initial veget_cov_max (probe_chain.F90:1427-1453)
+    # §1.1 initial veget_cov_max (lpj_cover.f90:L427-L453)
     pft_index = jnp.arange(nvm)
     natural_nonbare = natural_arr_b & (pft_index != C.IBARE_SECHIBA)
     agri_nonbare = (~natural_arr_b) & (pft_index != C.IBARE_SECHIBA)

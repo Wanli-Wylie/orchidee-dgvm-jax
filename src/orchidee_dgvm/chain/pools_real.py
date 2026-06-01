@@ -4,7 +4,7 @@ The pool/driver analogue of ``forcing_real.py``: a committed, reproducible
 prerequisite that turns the downloaded observational rasters into the chain's
 prognostic *carbon* state, on the SAME 1°/2° land vector the climate forcings
 use. The recipe is committed; the raw bytes (~8.7 GB) are git-ignored under
-``data/real_pools/`` (see ``research/orchidee-real-carbon-cycle/04-data-acquisition.md``).
+``data/real_pools/``.
 
 It is the "coordination" module of the pipeline: it drives the three
 format-specific regridders, **maps** the regridded totals onto ChainState pool
@@ -174,8 +174,8 @@ def build_real_pools(
         if not (pdir / sub).is_dir():
             raise FileNotFoundError(
                 f"real-pool data subdir not found: {pdir / sub}\n"
-                "Fetch with research/orchidee-real-carbon-cycle/download_pools.sh "
-                "(or unzip the data bundle so files land under data/real_pools/)."
+                "Provide the observational pool rasters (biomass / soil carbon / "
+                "NPP / land-cover) under data/real_pools/."
             )
 
     g = forcing_real.build_grid(res_deg)

@@ -2,10 +2,10 @@
 
 This module is the **canonical source** for ORCHIDEE PFT-indexed
 parameter tables (length ``NVM=13``). Every atomic operator and every
-chain workbench/oracle that depends on these tables MUST import them
-from here. Divergent SAVE-defaults in Fortran probes or hardcoded
-Python tuples in oracles are forbidden — they cause silent chain
-equivalence failures (see `log/exploration-mode/20260527-NNN.md`).
+chain consumer that depends on these tables MUST import them from here.
+Divergent SAVE-defaults or hardcoded tuples in downstream modules are
+forbidden — they cause silent chain equivalence failures
+(see `log/exploration-mode/20260527-NNN.md`).
 
 Provenance: values are extracted verbatim from the ORCHIDEE
 source-of-record ``src_parameters/constantes_mtc.f90`` (anyearth monorepo
@@ -129,7 +129,7 @@ AVAILABILITY_FACT: np.ndarray = np.array(
 # (This is the *baked-in pft-table value*; the establish operator's
 # sapling-derivation path also sets migrate via scalar
 # ``migrate_tree`` / ``migrate_grass`` — those scalars equal 10000 in
-# the source. See `closures/orchidee/establish.py`.)
+# the source. See ``orchidee_dgvm.pft.establish``.)
 # ---------------------------------------------------------------------------
 MIGRATE: np.ndarray = np.array(
     [0.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0,
@@ -164,9 +164,8 @@ FLAM: np.ndarray = np.array(
 # ---------------------------------------------------------------------------
 # constantes_mtc.f90:478-480 — resist_mtc — fire-resistance fraction
 # of biomass surviving a fire pass. All trees at 0.90 source-of-record;
-# bare and grasses pass-through. Previously the chain workbench's legacy
-# SAVE table had divergent values (0.12, 0.50, 0.12, ...) — corrected in
-# commit 584fd41 by sending the source-of-record via stdin override.
+# bare and grasses pass-through. Source-of-record values confirmed at
+# commit 584fd41.
 # ---------------------------------------------------------------------------
 RESIST: np.ndarray = np.array(
     [UNDEF, 0.95, 0.90, 0.90, 0.90, 0.90, 0.90, 0.90, 0.90,

@@ -1,11 +1,7 @@
 """JAX candidate re-implementation of ORCHIDEE `SUBROUTINE phenology`.
 
-Vendored from the contract-stress-test round-001 writing-jax workspace (see
-resources/explorations/contract-stress-test/.../phenology/jax_op.py on the
-`main` branch). The numerical body (driver + six per-branch onset helpers)
-is unchanged. `OUTPUT_PORTS` is lifted here from the original
-`alignment_run.py` so the port list lives next to the op rather than in a
-harness.
+The numerical body (driver + six per-branch onset helpers) is unchanged.
+`OUTPUT_PORTS` is declared here so the port list lives next to the op.
 
 Operator-target
 ---------------
@@ -51,8 +47,7 @@ jax.config.update("jax_enable_x64", True)  # mandatory float64
 
 # ===========================================================================
 # Output-port surface — the 6 INTENT(inout) ports re-emitted + 1 INTENT(out)
-# port `begin_leaves`. Vendored from the original `alignment_run.py`
-# `OUTPUT_PORTS` constant so the port list lives next to the op.
+# port `begin_leaves`.
 # ===========================================================================
 OUTPUT_PORTS: tuple[str, ...] = (
     "gdd_midwinter", "biomass", "leaf_frac", "leaf_age",
@@ -61,8 +56,8 @@ OUTPUT_PORTS: tuple[str, ...] = (
 
 
 # =============================================================================
-# Closures classvar  (locality.md §3.2 / §6.1 — compile-time class-attribute
-# bake; Pattern A). Per-row source provenance in writing-jax response.md §3.
+# Closures classvar — compile-time class-attribute bake (Pattern A).
+# Per-row source provenance in the comments below.
 # =============================================================================
 class Closures:
     """Module-scope numeric closure the source body reads from sibling
@@ -93,8 +88,7 @@ class Closures:
     GDDNCD_CURVE: ClassVar[float] = 0.0091         # constantes_var.f90:1016
     GDDNCD_OFFSET: ClassVar[float] = 64.0          # constantes_var.f90:1018
 
-    # --- PFT-table closures (13-PFT; values read off probe_phenology.F90
-    #     MODULE pft_parameters; constantes_mtc.f90 via pft_to_mtc identity).
+    # --- PFT-table closures (13-PFT; constantes_mtc.f90 via pft_to_mtc identity).
     # pheno_model_mtc  (constantes_mtc.f90:79-82)
     PHENO_MODEL: ClassVar[tuple[str, ...]] = (
         "none", "none", "moi", "none", "none",
@@ -166,7 +160,7 @@ class Closures:
 # =============================================================================
 # Typed I/O — Inputs / Outputs pytree dataclasses.
 # `gpp` and `senescence` are body-inactive INTENT(in) source ports DROPPED
-# from `Inputs` (locality.md §4.1 aggressive-extraction default).
+# from `Inputs` (they are not read by the body).
 # =============================================================================
 @dataclass(frozen=True)
 class Inputs:
@@ -218,7 +212,7 @@ jax.tree_util.register_dataclass(
 
 # =============================================================================
 # Onset helpers — pheno_hum / pheno_moi / pheno_humgdd / pheno_moigdd /
-# pheno_ncdgdd / pheno_ngd  (locality.md §5 — embedded as inner functions).
+# pheno_ncdgdd / pheno_ngd  (embedded as module-private functions).
 # =============================================================================
 def _moiavail_always(j: int) -> float:
     """Critical monthly moisture availability for tree vs grass."""
@@ -349,13 +343,13 @@ def phenology(inputs: Inputs, **params) -> Outputs:
     """JAX candidate for ORCHIDEE `SUBROUTINE phenology`.
 
     Canonical signature `def phenology(inputs: Inputs, **params) -> Outputs`.
-    `**params` admits a trace-only `probe_id` key (consumed only as a JIT
-    trace label) and `last_ts_year_int` (the source `LastTsYear` flag).
+    `**params` accepts a trace-only `probe_id` key and `last_ts_year_int`
+    (the source `LastTsYear` flag).
 
     `last_ts_year_int` — the source `LastTsYear` flag. The body's
     §4-preamble evergreen-recovery block (`:435-447`) is guarded by
-    `IF ( LastTsYear ) THEN`. Encoded `mode_param` (static `**params`
-    keyword): one JIT trace per value.
+    `IF ( LastTsYear ) THEN`. Encoded as a static `**params` keyword:
+    one JIT trace per value.
     """
     _ = params.get("probe_id")            # trace-only label
     last_ts_year = int(params.get("last_ts_year_int", 0)) != 0

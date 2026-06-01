@@ -1,53 +1,42 @@
-"""jax_op.py — JAX-candidate re-implementation of ORCHIDEE `stomate_lcchange`.
+"""JAX-candidate re-implementation of ORCHIDEE `stomate_lcchange`.
 
-Operator-target (writing-jax round-001, `target.md §1`):
+Operator-target:
 
-    lcchange_main @ source/orchidee/ORCHIDEE/src_stomate/stomate_lcchange.f90
-    :76-376 @ commit 79e97066f747f84894ecdbcbda0d54f9f7db5d18
+    lcchange_main @ src_stomate/stomate_lcchange.f90:76-376
+    @ commit 79e97066f747f84894ecdbcbda0d54f9f7db5d18
 
-Single-SUBROUTINE target (`grep -n "SUBROUTINE " stomate_lcchange.f90` reports
-only `lcchange_main`). The body issues no `CALL`; there are no source helper
-SUBROUTINEs to embed (`locality.md §5` is a declared null).
+Single-SUBROUTINE target. The body issues no `CALL`; there are no source
+helper SUBROUTINEs to embed.
 
-Behavior commitment (`target.md §5`): this JAX op, on inputs drawn from the
-exploring-distributions round-001 sampler, reproduces the probing-fortran
-round-002 source-faithful probe's output within the configured per-port
-tolerance. The JAX body is derived line-mappably from the ORCHIDEE
-source-of-record; the closed G round-003 `jax_op.py` was non-authoritative
-legacy context only (`target.md §5.2`).
-
-Pattern-catalog composition (`locality.md §3.1`, six-family alphabet):
+Pattern-catalog composition:
 
     lcchange = B5 ∘ F2 ∘ D1 ∘ A5
 
   - A5  per-PFT columnwise arithmetic — the `DO j=2,nvm` body, static-unrolled
-        over `Closures.NVM` (a `pinned` physical-semantic axis).
+        over `Closures.NVM` (a pinned physical-semantic axis).
   - D1  per-(cell,PFT) data predicates — `delta_veg(j) > min_stomate` /
         `< -min_stomate`, `veget_cov_max_old(i,j) < min_stomate`,
         `veget_cov_max_new(i,j) < min_stomate` — realized as `jnp.where`.
         The operator has NO discrete mode flag; every branch is a per-cell
-        data predicate (probing-fortran round-002 response.md §8 note 1).
+        data predicate.
   - F2  masked donor reduction + conservation manifold — `delta_veg_sum =
         SUM(delta_veg, MASK=delta_veg<0)` and the dilution accumulations.
   - B5  fixed-shift age-chain conveyor — the `DO l=0,8` / `DO l=0,98`
         product-pool decade/century conveyors, vectorized as array shifts.
 
-Shape-axis encoding (`target.md §1.3` per-axis inference rule):
+Shape-axis encoding:
 
-  - `npts`  spatial-extent, `oracle-promise: runtime-generic` — read from
-            `.shape[0]` at trace time; NOT in `Closures`. The op is the same
-            mechanism at any npts; the per-cell loop carries no cross-cell
+  - `npts`  spatial-extent, runtime-generic — read from `.shape[0]` at trace
+            time; NOT in `Closures`. The per-cell loop carries no cross-cell
             dependency, so the body is one whole-array broadcast over npts.
-  - `nvm`   physical-semantic, `oracle-promise: pinned` — `Closures.NVM = 13`,
-            a static deployment commitment (ORCHIDEE 2.0 standard 13-PFT). The
-            source binds nvm at runtime via getin_p('NVM'); this candidate
-            pins it. The divergence (codebase-binding runtime vs
-            oracle-promise pinned) is recorded in response.md §1.
+  - `nvm`   physical-semantic, pinned — `Closures.NVM = 13`, a static
+            deployment commitment (ORCHIDEE 2.0 standard 13-PFT). The source
+            binds nvm at runtime via getin_p('NVM'); this candidate pins it.
   - `nparts, nelements, nleafages, nlitt, nlevs, ncarb` and the four
             product-pool age extents (10/100/0:10/0:100): physical-semantic,
-            `oracle-promise: preserved-as-source` — each is a source-`PARAMETER`
-            (or source body literal); each is a `Closures` static extent,
-            bound exactly as the source binds it.
+            preserved-as-source — each is a source-`PARAMETER` (or source
+            body literal); each is a `Closures` static extent, bound exactly
+            as the source binds it.
 """
 
 from __future__ import annotations
@@ -62,10 +51,7 @@ jax.config.update("jax_enable_x64", True)  # mandatory float64
 
 
 # ===========================================================================
-# Output-port surface — the 26 ports (6 INTENT(out) + 20 INTENT(inout)) in the
-# round-002 probe's stdout-emission order. Vendored from the original
-# `alignment_run.py` `OUTPUT_PORTS` constant so the port list lives next to the
-# op rather than in a harness.
+# Output-port surface — the 26 ports (6 INTENT(out) + 20 INTENT(inout)).
 # ===========================================================================
 OUTPUT_PORTS: tuple[str, ...] = (
     "convflux", "cflux_prod10", "cflux_prod100", "convfluxpft",
@@ -80,31 +66,25 @@ LOGICAL_OUTPUT_PORTS: frozenset[str] = frozenset({"PFTpresent", "senescence"})
 
 # ===========================================================================
 # Closures — module-scope numeric closure the source body reads from sibling
-# Fortran modules, lowered to ClassVar attributes (`locality.md §3.2 / §6`,
-# Pattern A — compile-time class-attribute bake). Per-row source provenance
-# inherited from the probing-fortran round-002 oracle.md §3 (the round-002
-# probe's `MODULE lcchange_closure`, which lowers the same symbols).
+# Fortran modules, lowered to ClassVar attributes (Pattern A — compile-time
+# class-attribute bake). Per-row source provenance in the comments below.
 # ===========================================================================
 class Closures:
-    """Lowered closure for `lcchange_main`. Pattern A (`locality.md §6.1`).
+    """Lowered closure for `lcchange_main`. Pattern A — compile-time class-attribute bake.
 
-    Deployment witnessed: ORCHIDEE 2.0 standard 13-PFT configuration. The
-    `lcchange_main` body reads only shape constants, biomass-component indices,
-    physical scalars, and `one_year` from sibling modules — no PFT-indexed
-    tables (the body reads no `coeff_lcchange_*`, `is_tree`, or `cn_sapl`...).
-
-    NOTE: the round-002 probe's `MODULE lcchange_closure` lowers `is_tree`,
-    `cn_sapl`, `coeff_lcchange_1/10/100` as well — but those are read by the
-    `lcchange_main` body at `:218,:221,:297-300`. They ARE read; see the
-    PFT-table block below.
+    Deployment: ORCHIDEE 2.0 standard 13-PFT configuration. The
+    `lcchange_main` body reads shape constants, biomass-component indices,
+    physical scalars, `one_year`, and the PFT-indexed tables below
+    (`is_tree`, `cn_sapl`, `coeff_lcchange_*` at body lines
+    `:218,:221,:297-300`).
     """
 
     # --- physical-semantic shape-axis extents ------------------------------
-    # NVM: pinned (oracle-promise: pinned). Source binds it at runtime via
-    # getin_p('NVM'); SAVE default 13 at pft_parameters_var.f90:37. The bake
-    # is an explicit deployment commitment (target.md §1.3 rule 2).
+    # NVM: pinned. Source binds it at runtime via getin_p('NVM'); SAVE default
+    # 13 at pft_parameters_var.f90:37. The bake is a deployment commitment.
     NVM: ClassVar[int] = 13          # PFT count       — pft_parameters_var.f90:37
-    # preserved-as-source: each is a source-`PARAMETER`, bound as the source binds it.
+    # Remaining extents are preserved-as-source: each is a source-`PARAMETER`,
+    # bound exactly as the source binds it.
     NPARTS: ClassVar[int] = 8        # biomass parts   — constantes_var.f90:161
     NELEMENTS: ClassVar[int] = 1     # biomass elements— constantes_var.f90:185
     NLEAFAGES: ClassVar[int] = 4     # leaf-age classes— constantes_var.f90:150
@@ -132,7 +112,7 @@ class Closures:
 
     # --- physical / numerical scalar constants ------------------------------
     # Source: constantes_var.f90. Definitional / source-literal parameter
-    # assignments (not shape axes; `locality.md §3.2` unconditional lowering).
+    # assignments (not shape axes).
     ZERO: ClassVar[float] = 0.0              # constantes_var.f90:218
     UN: ClassVar[float] = 1.0               # constantes_var.f90:220
     MIN_STOMATE: ClassVar[float] = 1.0e-8   # constantes_var.f90:130
@@ -141,17 +121,15 @@ class Closures:
     # npp_longterm_init: SAVE default 10. at constantes_var.f90:762
     # (getin_p('NPP_LONGTERM_INIT') namelist-overridable; in-source default baked).
     NPP_LONGTERM_INIT: ClassVar[float] = 10.0   # constantes_var.f90:762
-    # one_year: runtime-derived (round-kind 3). REAL one_year at time.f90:77,
-    # set by ioget_calendar; default Gregorian calendar value 365.2425
-    # (IOIPSL calendar.f90:70). Baked under the default-calendar assumption,
-    # matching the round-002 probe (its oracle.md §3.5).
+    # one_year: runtime-derived. REAL one_year at time.f90:77, set by
+    # ioget_calendar; default Gregorian calendar value 365.2425
+    # (IOIPSL calendar.f90:70). Baked under the default-calendar assumption.
     ONE_YEAR: ClassVar[float] = 365.2425    # time.f90:77 + calendar.f90:70
 
     # --- PFT (nvm-shaped) closure tables ------------------------------------
     # Deployment: ORCHIDEE 2.0 standard 13-PFT, identity pft_to_mtc.
-    # Values inherited verbatim from probing-fortran round-002 oracle.md §3.6
-    # (the round-002 probe's `MODULE lcchange_closure`, which derives them from
-    # the cited source spans). Parameter assignments (not shape axes).
+    # Values derived from the cited source spans. Parameter assignments
+    # (not shape axes).
     #
     # is_tree(j): pft_parameters.f90:341-344, is_tree = leaf_tab<=2 with
     #   leaf_tab = leaf_tab_mtc = (/4,1,1,2,1,1,2,1,2,3,3,3,3/)
@@ -192,18 +170,17 @@ class Closures:
 
 # ===========================================================================
 # Typed pytree I/O — `Inputs` / `Outputs` frozen dataclasses registered as JAX
-# pytrees (`protocol.md §3.1`, `workspace.md §5`). Plain `@dataclass(frozen=True)`
-# + manual `jax.tree_util.register_dataclass` — the reference convention.
+# pytrees. Plain `@dataclass(frozen=True)` + manual
+# `jax.tree_util.register_dataclass`.
 #
-# INTENT(inout) port naming: SHARED NAME across Inputs and Outputs (the
-# `establish` closed-bundle convention, `workspace.md §5.5`) — source port
-# names preserved verbatim.
+# INTENT(inout) port naming: SHARED NAME across Inputs and Outputs — source
+# port names preserved verbatim.
 # ===========================================================================
 @dataclass(frozen=True)
 class Inputs:
     """Input port surface of `lcchange_main` — 3 INTENT(in) + 20 INTENT(inout)
     ports (the 6 INTENT(out) ports are not on `Inputs`). `dt_days` is a scalar
-    field of `Inputs` (closed-bundle convention for `dt`; `target.md §7.8`).
+    field of `Inputs` (convention for carrying `dt` as an input field).
 
     Per-field: shape spec (axis-key tuple), expected dtype, source INTENT line.
     All value ports are float64; logical ports bool. No int ports.
@@ -243,8 +220,7 @@ class Inputs:
 @dataclass(frozen=True)
 class Outputs:
     """Output port surface of `lcchange_main` — 6 INTENT(out) + 20 INTENT(inout)
-    ports re-emitted post-update = 26 fields. Order matches the round-002
-    probe's stdout marker emit order (oracle.md §4.4): INTENT(out) first.
+    ports re-emitted post-update = 26 fields. INTENT(out) fields listed first.
     """
 
     # INTENT(out)
@@ -278,7 +254,7 @@ class Outputs:
     carbon: jax.Array           # (npts, ncarb, nvm)                  :153
 
 
-# --- mandatory pytree registration (`protocol.md §3.1`, `workspace.md §5.4`) --
+# --- mandatory pytree registration -------------------------------------------
 # data_fields lists every field in declaration order; meta_fields empty.
 _INPUTS_FIELDS = [f.name for f in fields(Inputs)]
 _OUTPUTS_FIELDS = [f.name for f in fields(Outputs)]
@@ -288,8 +264,8 @@ jax.tree_util.register_dataclass(Outputs, data_fields=_OUTPUTS_FIELDS, meta_fiel
 
 # ===========================================================================
 # main operator — `def stomate_lcchange(inputs, **params) -> Outputs`
-# JIT-compatible (`build.md §6.1`). The operator has no mode flag; `**params`
-# carries only the trace-only `probe_id` token (`target.md §7.9`).
+# JIT-compatible. The operator has no mode flag; `**params` carries only the
+# trace-only `probe_id` token.
 # ===========================================================================
 def stomate_lcchange(inputs: Inputs, **params) -> Outputs:
     """Re-implementation of `lcchange_main` (`stomate_lcchange.f90:76-376`).
@@ -298,11 +274,10 @@ def stomate_lcchange(inputs: Inputs, **params) -> Outputs:
 
     The per-cell loop `DO i=1,npts` (:191-363) carries NO cross-cell
     dependency — every cell reads/writes only its own slot. The body is
-    therefore written as a whole-array broadcast over the leading `npts` axis
-    (`locality.md §3.4` whole-array-broadcast form); no `vmap`, no `lax.scan`
-    over npts. The `DO j=2,nvm` loops are static-unrolled over `Closures.NVM`
-    (`locality.md §3.4` static-unroll form — NVM is a `Closures` identity
-    extent, the body indexes per-`j`).
+    therefore written as a whole-array broadcast over the leading `npts` axis;
+    no `vmap`, no `lax.scan` over npts. The `DO j=2,nvm` loops are
+    static-unrolled over `Closures.NVM` (NVM is a `Closures` extent, the
+    body indexes per-`j`).
     """
     _ = params.get("probe_id", None)  # trace-only token; body never reads it
 

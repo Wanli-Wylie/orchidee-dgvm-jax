@@ -5,15 +5,14 @@ monolithic composer; it imports per-operator JAX atoms and orchestrates
 them at the chain level. If a leaf atom changes, the chain picks up the
 change.
 
-Status: RUNNABLE. All seven unique leaf JAX atoms are absorbed under
-``atoms/orchidee/{fire,kill,gap,light,establish,crown,cover}/``. The 9
+Status: RUNNABLE. All seven unique leaf JAX atoms are present. The 9
 CALL sites route through these atoms via their typed ``Inputs`` / JIT
 entry points (``JITTED_OP``); the chain composes leaves rather than
 re-implementing their bodies.
 
 The contract is `shared_state.md` (version 1.0). The shared state is a
 dict-of-ndarrays keyed by the 32 ChainState field names declared in
-``sampler.py`` (§1 of shared_state.md). At each stage the routing:
+``chain/sampler.py`` (§1 of shared_state.md). At each stage the routing:
 
   1. Slices the relevant ``Inputs`` fields out of the shared-state dict.
   2. Constructs the leaf's ``Inputs(...)`` dataclass.
@@ -29,14 +28,6 @@ shared-state dict as float64 0.0/1.0 (matching the per-stage on-disk
 emission convention from the atomic ops), but the dataclass ``Inputs``
 expect bool arrays — the slice helper casts back to bool as it builds
 each leaf's Inputs.
-
-References:
-    resources/explorations/v1-archived/K-operator-composition/rounds/
-        round-005/outputs/composition/jax_composer.py
-            (main branch; the monolithic reference composer — DO NOT
-             vendor; used as ground truth for stage-by-stage state
-             plumbing and mode-flag bindings, see lines 1887-1996
-             of `run_dgvm_chain`).
 """
 
 from __future__ import annotations
@@ -97,7 +88,7 @@ from orchidee_dgvm.chain.sampler import (
 jax.config.update("jax_enable_x64", True)  # mandatory float64
 
 # ---------------------------------------------------------------------------
-# Pilot-regime mode-flag bindings (shared_state.md §1.2 / round-005 defaults)
+# Pilot-regime mode-flag bindings (shared_state.md §1.2)
 # ---------------------------------------------------------------------------
 
 _OK_DGVM = 1
@@ -106,22 +97,20 @@ _OK_HERBIVORES = 0
 _DISABLE_FIRE = 0
 _SPINUP_ANALYTIC = 0
 
-# Chain-wide cadence (per-day; the round-005 chain DEFAULTS_SCALAR
-# `dt_days=1.0` is used for every leaf, even establish — establish reads
-# `dt / one_year` inside the body so a per-day call produces 1/365 of
-# the annual rate per invocation).
+# Chain-wide cadence (per-day; `dt_days=1.0` is used for every leaf,
+# even establish — establish reads `dt / one_year` inside the body so a
+# per-day call produces 1/365 of the annual rate per invocation).
 _DT = 1.0
 _ONE_YEAR = 365.0
 
 # Names of the boolean (logical-on-wire) ChainState fields. Per-stage
 # emission casts these back to float64 0.0/1.0 (matching the atomic
-# leaves' on-disk convention and the F90 oracle wire format).
+# leaves' on-disk convention).
 _BOOL_FIELDS = frozenset({"PFTpresent", "senescence"})
 
 # Per-PFT closure tables required by light and cover (Variant-3 wire
 # closures). Sourced from ``orchidee_dgvm.pft.pft_tables`` — the canonical
-# source for ORCHIDEE PFT-indexed tables (atomic operators and the chain
-# oracle import the same module).
+# source for ORCHIDEE PFT-indexed tables.
 from orchidee_dgvm.pft import pft_tables as _pft_tables  # noqa: E402
 
 _PFT_NATURAL = _pft_tables.NATURAL
@@ -133,10 +122,9 @@ _PFT_EXT_COEFF = _pft_tables.EXT_COEFF
 # ---------------------------------------------------------------------------
 # Chain inputs (forcings / boundary conditions threaded across stages)
 #
-# The canonical `draw_chain_inputs(seed, npts)` lives in `sampler.py` and
-# is imported above. Both this module and `oracle.py` MUST use that
-# single source of truth — redrawing here would cause silent divergence
-# between the JAX side and the Fortran probe.
+# The canonical `draw_chain_inputs(seed, npts)` lives in `chain/sampler.py`
+# and is imported above. Redrawing independently would cause silent
+# divergence across chain consumers.
 # ---------------------------------------------------------------------------
 
 
@@ -150,9 +138,9 @@ def _entry_to_routing_dict(entry) -> dict[str, Any]:
 
     The routing dict is keyed by the 32 ``_CHAINSTATE_FIELDS_DECLARED``
     field names. Bool ports (``PFTpresent``, ``senescence``) are cast
-    to float64 0.0/1.0 so the per-stage dict-of-ndarrays diffs cleanly
-    against the oracle wire format (which also emits 0/1). The leaf
-    Inputs adapters cast back to bool at the JAX boundary.
+    to float64 0.0/1.0 so the per-stage dict-of-ndarrays are uniformly
+    typed on the wire. The leaf Inputs adapters cast back to bool at the
+    JAX boundary.
     """
     out: dict[str, Any] = {}
     for name in _CHAINSTATE_FIELDS_DECLARED:
@@ -173,10 +161,9 @@ def _materialize_outputs(out, ports: tuple[str, ...]) -> dict[str, np.ndarray]:
 def _snapshot_state(state: dict[str, Any]) -> dict[str, np.ndarray]:
     """Return a copy of `state` with each ndarray cast to its on-disk dtype.
 
-    All 32 fields land as float64 (bool ports represented as 0.0/1.0)
-    — the convention shared with the atomic oracle wire format. We copy
-    so downstream stages that mutate `state` do not retroactively change
-    earlier snapshots.
+    All 32 fields land as float64 (bool ports represented as 0.0/1.0).
+    We copy so downstream stages that mutate `state` do not retroactively
+    change earlier snapshots.
     """
     snap: dict[str, np.ndarray] = {}
     for name, val in state.items():
@@ -201,8 +188,7 @@ def _slice_f64(state: dict[str, Any], name: str) -> jax.Array:
 def _merge(state: dict[str, Any], updates: dict[str, np.ndarray]) -> dict[str, Any]:
     """Return a new state dict with `updates` overlaid on `state`.
 
-    Bool ports in `updates` are cast back to float64 0.0/1.0 for
-    on-disk parity with the oracle wire format.
+    Bool ports in `updates` are cast back to float64 0.0/1.0.
     """
     new = dict(state)
     for name, val in updates.items():
@@ -224,10 +210,8 @@ def _apply(
 ) -> dict[str, Any]:
     """Apply one leaf JAX op to `state`; return the post-stage state dict.
 
-    Each branch below replicates the leaf's ``run(seed, npts, mode_index)``
-    shim from atoms/orchidee/<op>/jax_op.py — except instead of drawing
-    fresh Inputs from the leaf's sampler, we slice them from the chain
-    state and from the chain-wide inputs (`extra` carries the per-stage
+    Each branch below slices the relevant Inputs from the chain state
+    and from the chain-wide inputs (`extra` carries the per-stage
     bindings: chain inputs, mode flags, snapshot fields, and the
     non-ChainState diagnostics threaded across stages — fire's `co2_fire`
     consumed by cover, gap's `mortality` consumed by establish).
@@ -340,8 +324,7 @@ def _apply(
             lpj_gap_const_mort_i=_LPJ_GAP_CONST_MORT,
         )
         # gap's `mortality` (INTENT(out)) is a non-ChainState diagnostic
-        # threaded into establish (the round-005 chain composer wires it
-        # via a kwarg, not via state — see jax_composer.py:1976).
+        # threaded into establish via a kwarg, not via ChainState.
         extra["mortality_gap"] = np.asarray(out.mortality)
         updates = _materialize_outputs(out, ("biomass", "ind", "bm_to_litter"))
         return _merge(state, updates)
@@ -519,8 +502,8 @@ def run(seed: int, npts: int, treat_expansion: bool = True) -> dict[str, Any]:
     if MISSING_LEAVES != ():
         raise NotImplementedError(
             f"jax_route is not runnable; missing leaf JAX atoms: "
-            f"{MISSING_LEAVES}. Absorb them under "
-            f"atoms/orchidee/{{op}}/ before invoking the chain."
+            f"{MISSING_LEAVES}. Add their implementations under "
+            f"orchidee_dgvm.operators before invoking the chain."
         )
 
     entry = draw_entry_state(
@@ -550,11 +533,11 @@ def route_chain(
     synthetic seeded samplers and calls this; the real-forcing forward atom
     (``jax_route_real``) builds the entry dict synthetically but overwrites the
     observable forcings in ``chain_inputs`` with data-derived arrays and calls
-    the same function. Extracting the routing keeps both paths — and the
-    Fortran-oracle equivalence, which is unaffected — on one composition.
+    the same function. Extracting the routing keeps both paths on one
+    composition.
     """
     # Cover needs a snapshot of `veget_cov_max` at chain entry (donor-
-    # weight basis for the dilution rescale; see jax_composer.py:1904).
+    # weight basis for the dilution rescale; shared_state.md §5.2).
     veget_cov_max_old = np.array(state["veget_cov_max"], copy=True)
 
     # Cross-stage carrier — diagnostics threaded between stages that are
