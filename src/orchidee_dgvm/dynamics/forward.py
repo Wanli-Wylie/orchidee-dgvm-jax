@@ -1,12 +1,10 @@
-"""Atom: ORCHIDEE DGVM-STOMATE chain (JAX) as a forward model on real climate.
+"""Atom: ORCHIDEE DGVM-STOMATE dynamics chain (JAX) as a forward model on real climate.
 
 Builds the synthetic entry state + boundary forcings, OVERWRITES only the 5
 observable forcings with WorldClim-derived arrays (shape/dtype asserted), and
-routes through the shared ``jax_route.route_chain`` — so the synthetic chain
-(``jax_route.run``) is untouched.
+routes through ``step`` — the pure-composition chain step.
 
-This is a FORWARD run. The world map is produced by ``analysis/geomap.py``
-over the landed artifacts; coordinates ride in the returned ``grid`` output,
+This is a FORWARD run. Coordinates ride in the returned ``grid`` output,
 never in a schema.
 
 Prerequisite: WorldClim tiles (or a prebuilt forcing npz) in ``data_dir``
@@ -21,15 +19,15 @@ from typing import Any
 
 import numpy as np
 
-from orchidee_dgvm.chain import forcing_real
-from orchidee_dgvm.chain import pools_real
-from orchidee_dgvm.chain.jax_route import (
+from orchidee_dgvm.dynamics import forcing_real
+from orchidee_dgvm.dynamics import pools_real
+from orchidee_dgvm.dynamics.step import (
     _entry_to_routing_dict,
-    route_chain,
+    step,
 )
-from orchidee_dgvm.chain.sampler import (
-    draw_chain_inputs,
-    draw_entry_state,
+from orchidee_dgvm.dynamics.state import (
+    default_forcings,
+    default_initial_state,
 )
 
 _DEFAULT_DATA_DIR = Path(__file__).resolve().parent / "data"
@@ -52,29 +50,28 @@ def build_real_inputs(
     Returns ``(state, chain_inputs, grid)``:
 
     * ``state`` — the synthetic-seeded entry routing dict (32 ChainState
-      fields, float64; bools as 0.0/1.0), ready for ``route_chain``.
+      fields, float64; bools as 0.0/1.0), ready for ``step``.
     * ``chain_inputs`` — the synthetic boundary forcings with ONLY the 5
       observable real ports (``precip_annual``, ``gdd0``, ``t2m_daily``,
       ``t2m_min_daily``, ``resolution``) overwritten by WorldClim-derived
       arrays, under exact shape+dtype parity assertions (a mismatch raises,
       never silently broadcasts).
     * ``grid`` — the lat/lon sidecar (edges + per-cell coordinates + land
-      index) the geomap analysis needs. Analysis-layer only; never a schema
-      field — it rides as a landed ``grid`` npz.
+      index). Analysis-layer only; never a schema field — it rides as a
+      landed ``grid`` npz.
 
     Shared by the single-day forward atom (``run`` below) and the spin-up
-    atom (``jax_route_spinup``); both call ``route_chain`` on this exact
-    setup, so the synthetic chain (``jax_route.run``) is untouched.
+    atom (``spinup.py``); both call ``step`` on this exact setup.
     """
     ddir = Path(data_dir) if data_dir is not None else _DEFAULT_DATA_DIR
     forc = forcing_real.load_or_build(ddir, float(res_deg))
     npts = int(np.asarray(forc["land_flat_index"]).size)
 
-    entry = draw_entry_state(
+    entry = default_initial_state(
         seed=int(seed), npts=npts, treat_expansion=bool(treat_expansion),
     )
     state = _entry_to_routing_dict(entry)
-    chain_inputs = draw_chain_inputs(seed=int(seed), npts=npts)
+    chain_inputs = default_forcings(seed=int(seed), npts=npts)
 
     # Optionally overwrite the synthetic carbon pools with observation-derived
     # values (biomass, soil carbon, NPP, veget_cov_max), built on the SAME land
@@ -125,23 +122,23 @@ def run(
 ) -> dict[str, Any]:
     """Drive the chain on real WorldClim climate — a single model day.
 
-    Returns the chain's 10 stage snapshots (``entry`` + 9 stages, keyed by the
-    32 ChainState field names) plus a ``grid`` sidecar dict (lat/lon edges +
-    per-cell coordinates + the land index) for the geomap analysis.
+    Returns the final ChainState (32 fields, keyed by ``_STATE_FIELDS`` names)
+    plus a ``grid`` sidecar dict (lat/lon edges + per-cell coordinates + the
+    land index).
 
     ``res_deg`` sets the global grid (2.0 → 90×180, ~5391 land cells); ``npts``
     is derived from the grid's land mask, not a free axis. ``treat_expansion``
     defaults to ``False`` — it skips establish's per-cell Python expansion loop
-    (which ``jax.jit`` unrolls; see channel docs 01 §5 / 05 §5) and moots the
-    geographically-wrong synthetic ``neighbours`` stencil.
+    (which ``jax.jit`` unrolls) and moots the geographically-wrong synthetic
+    ``neighbours`` stencil.
 
     This is one chain call = one model day. For the equilibrium (spin-up)
-    experiment that iterates this to a steady state, see ``jax_route_spinup``.
+    experiment that iterates this to a steady state, see ``spinup.py``.
     """
     state, chain_inputs, grid = build_real_inputs(
         seed=seed, res_deg=res_deg, treat_expansion=treat_expansion,
         data_dir=data_dir, real_pools=real_pools, pools_dir=pools_dir,
     )
-    out = route_chain(state, chain_inputs, treat_expansion=bool(treat_expansion))
+    out = step(state, chain_inputs, treat_expansion=bool(treat_expansion))
     out["grid"] = grid
     return out

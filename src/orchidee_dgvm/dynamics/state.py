@@ -1,13 +1,12 @@
-"""Shared-state sampler for the ORCHIDEE DGVM-STOMATE chain.
+"""Shared-state schema for the ORCHIDEE DGVM-STOMATE dynamics chain.
 
 Authors the shared-state schema: the chain stage list, what fields flow
 into the chain at entry, what passes between stages, what exits as the
-final state. Both `jax_route.py` and downstream chain consumers use this
+final state. Both ``step.py`` and downstream chain consumers use this
 schema.
 
 The contract is `shared_state.md` (version 1.0). This module implements
-its §1 (32-field ChainEntryState), §3 (full-ChainState emission set at
-every stage), and the deterministic chain-entry draw.
+its §1 (32-field ChainState), and the deterministic chain-entry draw.
 """
 
 from __future__ import annotations
@@ -22,7 +21,7 @@ import numpy as np
 # Chain structure
 # ---------------------------------------------------------------------------
 
-CHAIN_STAGES: tuple[str, ...] = (
+STAGES: tuple[str, ...] = (
     "fire",
     "kill_fire",
     "gap",
@@ -33,25 +32,13 @@ CHAIN_STAGES: tuple[str, ...] = (
     "crown",
     "cover",
 )
-"""The 9 CALL sites in execution order. Used as stage_00 .. stage_08
-suffixes in artifact naming."""
+"""The 9 CALL sites in execution order."""
 
-LEAF_OPERATORS: tuple[str, ...] = (
+OPERATORS: tuple[str, ...] = (
     "fire", "kill", "gap", "light", "establish", "crown", "cover",
 )
 """The 7 unique subroutines the 9 CALL sites invoke. Each must
 correspond to a leaf atom under ``orchidee_dgvm.operators``."""
-
-ABSORBED_LEAVES: tuple[str, ...] = (
-    "fire", "kill", "gap", "light", "establish", "crown", "cover",
-)
-"""Leaf JAX atoms present in ``orchidee_dgvm.operators`` — all 7 unique
-operators are available."""
-
-MISSING_LEAVES: tuple[str, ...] = ()
-"""Leaf JAX atoms that must be absorbed before the chain is runnable.
-Empty: the Phase A absorption sprint completed for all 7 unique
-operators (fire, kill, gap, light, establish, crown, cover)."""
 
 
 # ---------------------------------------------------------------------------
@@ -79,26 +66,24 @@ ISTRUCT_ABOVE = 0
 
 
 # ---------------------------------------------------------------------------
-# Shared-state schema — 32-field ChainEntryState (shared_state.md §1).
+# Shared-state schema — 32-field ChainState (shared_state.md §1).
 #
 # Field declaration order matches shared_state.md §1 row order (1..32):
-# the §1 canonical layout for the entry-state dataclass. The
-# stage_field_names() tuple uses the §3 canonical order (which differs
-# from §1 ordering); both are documented in shared_state.md.
+# the §1 canonical layout for the entry-state dataclass.
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
-class ChainEntryState:
+class ChainState:
     """Shape-correct, dtype-correct chain-entry state (shared_state.md §1).
 
-    All array fields are numpy ndarrays (host-side). `jax_route.py`
-    converts them with `jnp.asarray(...)` on the kernel side; this
-    sampler is JAX-independent.
+    All array fields are numpy ndarrays (host-side). ``step.py``
+    converts them with ``jnp.asarray(...)`` on the kernel side; this
+    module is JAX-independent.
 
-    Booleans (`PFTpresent`, `senescence`) are numpy `bool_` arrays;
-    reals are `float64`. No silent casting on construction.
+    Booleans (``PFTpresent``, ``senescence``) are numpy ``bool_`` arrays;
+    reals are ``float64``. No silent casting on construction.
 
-    The two scalar fields (`npts`, `treat_expansion`) are book-keeping
+    The two scalar fields (``npts``, ``treat_expansion``) are book-keeping
     only — they record the draw parameters and are NOT part of the
     32-field ChainState emission set.
     """
@@ -165,7 +150,7 @@ class ChainEntryState:
 # Tuple of the 32 ChainState field names in declared (§1) order. Used
 # by `_entry_state_to_dict` and by callers that need the dataclass
 # field set excluding bookkeeping scalars.
-_CHAINSTATE_FIELDS_DECLARED: tuple[str, ...] = (
+_STATE_FIELDS: tuple[str, ...] = (
     "PFTpresent", "senescence",
     "RIP_time", "age", "when_growthinit", "everywhere",
     "cn_ind", "ind", "fireindex", "firelitter",
@@ -177,43 +162,7 @@ _CHAINSTATE_FIELDS_DECLARED: tuple[str, ...] = (
     "litter", "dead_leaves", "MatrixA",
     "carbon", "turnover_daily", "npp_longterm",
 )
-assert len(_CHAINSTATE_FIELDS_DECLARED) == 32
-
-# Canonical per-stage emission order (shared_state.md §3 recommended
-# order). The full 32-field tuple is returned at every stage boundary;
-# `stage_field_names(stage)` returns this verbatim regardless of stage.
-_STAGE_FIELD_NAMES_CANONICAL: tuple[str, ...] = (
-    "PFTpresent", "senescence", "RIP_time", "age", "when_growthinit",
-    "everywhere", "cn_ind", "ind", "fireindex", "firelitter",
-    "biomass", "bm_to_litter", "leaf_age", "leaf_frac", "litter",
-    "dead_leaves", "MatrixA", "veget_cov_max", "veget_lastlight",
-    "woodmass_ind", "co2_to_bm", "carbon", "turnover_daily",
-    "resp_hetero", "resp_hetero_litter", "resp_hetero_soil",
-    "resp_maint", "resp_growth", "gpp_daily", "height",
-    "npp_longterm", "lai",
-)
-assert len(_STAGE_FIELD_NAMES_CANONICAL) == 32
-assert set(_STAGE_FIELD_NAMES_CANONICAL) == set(_CHAINSTATE_FIELDS_DECLARED)
-
-
-def stage_field_names(stage: str) -> tuple[str, ...]:
-    """Names of the fields that constitute the post-stage state for `stage`.
-
-    Per shared_state.md §3: each stage is shape-preserving on
-    ChainState — every leaf returns the full ChainState pytree, so the
-    emission set at every stage boundary is the full 32-field
-    ChainState. The per-stage WRITTEN tuples in §2 are a subset used
-    by per-field divergence attribution; they are NOT the emission set.
-
-    Returns the same 32-element tuple in the §3 canonical order
-    regardless of `stage`. Raises ``ValueError`` if `stage` is not in
-    :data:`CHAIN_STAGES`.
-    """
-    if stage not in CHAIN_STAGES:
-        raise ValueError(
-            f"unknown chain stage: {stage!r}; valid stages are {CHAIN_STAGES}"
-        )
-    return _STAGE_FIELD_NAMES_CANONICAL
+assert len(_STATE_FIELDS) == 32
 
 
 # ---------------------------------------------------------------------------
@@ -221,28 +170,28 @@ def stage_field_names(stage: str) -> tuple[str, ...]:
 #
 # Convention notes:
 #   * RNG uses `numpy.random.default_rng(seed)` directly (no "+2000"
-#     offset). This is the locked sampler convention.
-#   * Returns a ChainEntryState dataclass instance; forcings and
+#     offset). This keeps the entry-state stream decoupled from forcings.
+#   * Returns a ChainState dataclass instance; forcings and
 #     PFT-table closures live in ChainInputs and are supplied by
-#     jax_route, not by this sampler.
-#   * `treat_expansion` is accepted for API symmetry with jax_route
+#     step, not by this module.
+#   * `treat_expansion` is accepted for API symmetry with step
 #     but does NOT affect the draw (it is a chain-mode flag, not a
 #     state field).
 # ---------------------------------------------------------------------------
 
-def draw_entry_state(
+def default_initial_state(
     seed: int,
     npts: int,
     treat_expansion: bool,
-) -> ChainEntryState:
-    """Deterministic chain-entry state from `(seed, npts, treat_expansion)`.
+) -> ChainState:
+    """Deterministic chain-entry state from ``(seed, npts, treat_expansion)``.
 
-    Locked convention: a fresh ``numpy.random.default_rng(seed)`` per
-    call (no shared RNG state across draws). Same `seed` and `npts`
-    produces bit-identical arrays.
+    A fresh ``numpy.random.default_rng(seed)`` per call (no shared RNG
+    state across draws). Same ``seed`` and ``npts`` produces bit-identical
+    arrays.
 
-    All array fields are numpy (host-side); jax conversion happens in
-    `jax_route.py`. `PFTpresent` and `senescence` are bool; all other
+    All array fields are numpy (host-side); JAX conversion happens in
+    ``step.py``. ``PFTpresent`` and ``senescence`` are bool; all other
     arrays are float64.
     """
     rng = np.random.default_rng(seed)
@@ -357,7 +306,7 @@ def draw_entry_state(
     # ----- height (rank-2, crown updates downstream) --------------------
     height = np.zeros((npts, NVM), dtype=np.float64)
 
-    return ChainEntryState(
+    return ChainState(
         npts=int(npts),
         treat_expansion=bool(treat_expansion),
         # §1 row 1-2
@@ -398,8 +347,8 @@ def draw_entry_state(
     )
 
 
-def _entry_state_to_dict(entry: ChainEntryState) -> dict[str, Any]:
-    """Flatten a ChainEntryState into a dict-of-ndarrays for npz landing.
+def _entry_state_to_dict(entry: ChainState) -> dict[str, Any]:
+    """Flatten a ChainState into a dict-of-ndarrays for npz landing.
 
     Returns only the 32 ChainState fields (the bookkeeping scalars
     ``npts`` and ``treat_expansion`` are intentionally omitted; they
@@ -408,7 +357,7 @@ def _entry_state_to_dict(entry: ChainEntryState) -> dict[str, Any]:
     """
     return {
         name: getattr(entry, name)
-        for name in _CHAINSTATE_FIELDS_DECLARED
+        for name in _STATE_FIELDS
     }
 
 
@@ -439,11 +388,11 @@ def _neighbours_fortran_1based(npts: int, nbneighb: int = NBNEIGHB) -> np.ndarra
     return neigh
 
 
-def draw_chain_inputs(seed: int, npts: int) -> dict[str, np.ndarray]:
+def default_forcings(seed: int, npts: int) -> dict[str, np.ndarray]:
     """Deterministic chain boundary forcings keyed by ``(seed, npts)``.
 
     Returns a dict containing all forcings, topology, and last-year
-    memory the chain needs beyond the ChainEntryState.
+    memory the chain needs beyond the ChainState.
 
     RNG seed offset ``+2000`` keeps this stream decoupled from the
     entry-state RNG (which uses ``seed`` directly). RNG call ORDER is
@@ -496,20 +445,3 @@ def draw_chain_inputs(seed: int, npts: int) -> dict[str, np.ndarray]:
         "maxfpc_lastyear": np.zeros((npts, NVM), dtype=np.float64),
         "fpc_max": np.full((npts, NVM), 0.8, dtype=np.float64),
     }
-
-
-# ---------------------------------------------------------------------------
-# Framework shim
-# ---------------------------------------------------------------------------
-
-def run(seed: int, npts: int, treat_expansion: bool = True) -> dict[str, Any]:
-    """Framework shim: produces the entry-state artifact under one key.
-
-    Returns ``{"entry_state": dict_of_ndarrays}``. Callers that need
-    the full routing dict call ``draw_entry_state(...)`` directly rather
-    than going through this dict round-trip.
-    """
-    entry = draw_entry_state(
-        seed=seed, npts=npts, treat_expansion=treat_expansion,
-    )
-    return {"entry_state": _entry_state_to_dict(entry)}

@@ -285,7 +285,7 @@ def regrid_pft(
 # ----------------------------------------------------------------------------
 def _smoke(res_deg: float = 2.0) -> dict[str, Any]:
     """Build veget_max at ``res_deg`` and print validation numbers."""
-    from orchidee_dgvm.chain import forcing_real
+    from orchidee_dgvm.dynamics import forcing_real
 
     data_dir = Path(__file__).resolve().parent / "data" / "real_pools" / "landcover"
 

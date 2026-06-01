@@ -3,13 +3,13 @@
 > **Contract, version 1.0**
 >
 > This document is the authoritative specification of the `ChainState`
-> pytree that the JAX chain threads stage-to-stage. It defines the 32
+> pytree that the JAX composition threads stage-to-stage. It defines the 32
 > field names, their shapes and dtypes, and which fields each stage may
 > mutate. It is normative in shape, dtype, and per-stage write surface;
 > it is **not** normative in numerical content (those are the
 > integration test's pass/fail concern, not the schema's).
 
-The chain runs at **nvm=13** with the dimensional constants:
+The composition runs at **nvm=13** with the dimensional constants:
 `NVM=13, NPARTS=8, NELEMENTS=1, NLITT=2, NLEVS=2, NLEAFAGES=4, NCARB=3, NBPOOLS=7, NBNEIGHB=8`.
 
 ## §1. Entry state (stage_in)
@@ -17,14 +17,14 @@ The chain runs at **nvm=13** with the dimensional constants:
 The entry state is the union of:
 
 1. The full ChainState pytree (`ChainState` dataclass in
-   `orchidee_dgvm.chain.state`). The 32 fields that flow
+   `orchidee_dgvm.dynamics.state`). The 32 fields that flow
    stage-to-stage are defined here.
-2. The per-stage forcing / closure inputs (`ChainInputs` dataclass),
-   which are read-only and never enter the per-stage mutated state.
+2. The boundary forcings (a plain dict), which are read-only and never
+   enter the per-stage mutated state.
 
 The ChainState dataclass defines the set of fields that flow
-stage-to-stage. The ChainInputs are boundary forcings supplied once at
-chain entry and threaded through each stage as keyword arguments.
+stage-to-stage. The boundary forcings are supplied once at composition
+entry and threaded through each stage as keyword arguments.
 
 ### §1.1 ChainState fields (32 entries)
 
@@ -68,12 +68,11 @@ Shapes use the constants pinned in the §1 preamble.
 **Field count: 32** (29 reals + 2 bools rank-2; plus rank-3, rank-4,
 and rank-5 reals).
 
-### §1.2 Chain inputs (ChainInputs, read-only)
+### §1.2 Boundary forcings (read-only)
 
-The following fields enter the chain at stage 0 as boundary forcing /
-configuration. They are **read-only** for the chain's duration and are
-NOT part of the per-stage shared state; they do not appear in
-`sampler.stage_field_names(stage)` for any stage.
+The following fields enter the composition at stage 0 as boundary forcing /
+configuration. They are **read-only** for the composition's duration and are
+NOT part of the per-stage shared state.
 
 | field | shape | dtype |
 |-------|-------|-------|
@@ -101,8 +100,7 @@ NOT part of the per-stage shared state; they do not appear in
 
 Plus the mode-flag scalars (`ok_dgvm`, `lpj_gap_const_mort`,
 `ok_herbivores`, `disable_fire`, `spinup_analytic`, `treat_expansion`,
-`expansion_mode`). These are sweep dimensions in the execution, not
-state.
+`expansion_mode`). These are configuration, not state.
 
 ## §2. Stage-by-stage field families
 
@@ -114,16 +112,14 @@ For each of the 9 stages the table below lists:
 - **READ**: ChainState fields the stage reads but does not mutate.
 - **INVARIANT**: the complement (carried through unchanged).
 
-The WRITTEN tuples below are the **canonical answer to
-`sampler.stage_field_names(stage)`** in phase D, except phase D
-returns the *full* ChainState field tuple at each stage so that the
-post-stage emission is shape-equivalent to the entry state (§3); the
-WRITTEN tuple is the subset that may *differ* from the previous
-stage. Both lists are useful for per-field diff narrowing.
+The WRITTEN tuple is the subset of fields that may *differ* from the
+previous stage; it is useful for per-field diff narrowing. Every stage
+carries through all 32 ChainState fields — the state is shape-equivalent
+at every stage boundary (§3).
 
 ### §2.0 stage_00_fire
 
-- Source: `orchidee_dgvm.chain.fire` wrapper;
+- Source: `orchidee_dgvm.dynamics.fire` wrapper;
   ORCHIDEE `stomate_lpj.f90 SUBROUTINE fire`.
 - Mutated fields (from ORCHIDEE INTENT(inout) ports): `fireindex`,
   `firelitter`, `biomass`, `ind`, `litter`, `dead_leaves`,
@@ -138,7 +134,7 @@ stage. Both lists are useful for per-field diff narrowing.
 
 ### §2.1 stage_01_kill_fire
 
-- Source: `orchidee_dgvm.chain.kill` wrapper;
+- Source: `orchidee_dgvm.dynamics.kill` wrapper;
   ORCHIDEE `stomate_lpj.f90 SUBROUTINE kill`.
 - Mutated fields (from ORCHIDEE INTENT(inout) ports): `senescence`,
   `PFTpresent`, `cn_ind`, `ind`, `RIP_time`, `age`,
@@ -151,10 +147,10 @@ stage. Both lists are useful for per-field diff narrowing.
 
 ### §2.2 stage_02_gap
 
-- Source: `orchidee_dgvm.chain.gap` wrapper;
+- Source: `orchidee_dgvm.dynamics.gap` wrapper;
   ORCHIDEE `stomate_lpj.f90 SUBROUTINE gap`.
 - Mutated fields (from ORCHIDEE INTENT(inout) ports): `biomass`,
-  `ind`, `bm_to_litter`. `mortality` is a chain-internal diagnostic,
+  `ind`, `bm_to_litter`. `mortality` is a step-internal diagnostic,
   not a ChainState field.
 - **WRITTEN (3)**: `("biomass", "ind", "bm_to_litter")`
 - **READ**: `PFTpresent`, `npp_longterm`.
@@ -169,12 +165,12 @@ Same shape as §2.1 (kill is the same SUBROUTINE called with
 
 ### §2.4 stage_04_light
 
-- Source: `orchidee_dgvm.chain.light` wrapper;
+- Source: `orchidee_dgvm.dynamics.light` wrapper;
   ORCHIDEE `stomate_lpj.f90 SUBROUTINE light`.
 - Mutated fields (from ORCHIDEE INTENT(inout) ports): `ind`, `biomass`,
   `veget_lastlight`, `bm_to_litter`. `mortality` is declared
   INTENT(inout) by the Fortran source but the subroutine body never
-  writes to it — see §5 caveat 4. The chain threads `mortality_gap`
+  writes to it — see §5 caveat 4. The step threads `mortality_gap`
   (from stage_02) into establish; light's `mortality_light` return is
   discarded.
 - **WRITTEN (4)**: `("biomass", "ind", "bm_to_litter", "veget_lastlight")`
@@ -189,7 +185,7 @@ Same as §2.1, §2.3.
 
 ### §2.6 stage_06_establish
 
-- Source: `orchidee_dgvm.chain.establish` wrapper;
+- Source: `orchidee_dgvm.dynamics.establish` wrapper;
   ORCHIDEE `stomate_lpj.f90 SUBROUTINE establish`.
 - Mutated fields (from ORCHIDEE INTENT(inout) ports): `leaf_age`,
   `leaf_frac`, `ind`, `biomass`, `age`, `everywhere`, `co2_to_bm`,
@@ -202,7 +198,7 @@ Same as §2.1, §2.3.
 
 ### §2.7 stage_07_crown
 
-- Source: `orchidee_dgvm.chain.crown` wrapper;
+- Source: `orchidee_dgvm.dynamics.crown` wrapper;
   ORCHIDEE `stomate_lpj.f90 SUBROUTINE crown`.
 - Fortran INTENT(out): `cn_ind`; INTENT(inout): `veget_cov_max` and
   `height`. NOTE: `veget_cov_max` is declared INTENT(inout) in the
@@ -216,7 +212,7 @@ Same as §2.1, §2.3.
 
 ### §2.8 stage_08_cover
 
-- Source: `orchidee_dgvm.chain.cover` wrapper;
+- Source: `orchidee_dgvm.dynamics.cover` wrapper;
   ORCHIDEE `stomate_lpj.f90 SUBROUTINE cover`.
 - Mutated fields (from ORCHIDEE INTENT(inout) ports): `lai`, `litter`,
   `carbon`, `biomass`, `veget_cov_max`, `turnover_daily`,
@@ -229,8 +225,8 @@ Same as §2.1, §2.3.
   INTENT(inout) declaration; the `lai` mutation in `lpj_cover.f90`
   arises only in branches not exercised by the DGVM pilot — see §5
   caveat 2.
-- **READ**: `cn_ind`, `ind`. `veget_cov_max_old` is a chain-internal
-  snapshot taken at chain entry, not a ChainState field.
+- **READ**: `cn_ind`, `ind`. `veget_cov_max_old` is a step-internal
+  snapshot taken at step entry, not a ChainState field.
 - **INVARIANT**: all other 18 ChainState fields.
 
 ### §2.9 Cumulative mutation surface
@@ -255,17 +251,15 @@ caveat 2 (cover's INTENT(inout) on `lai` is for non-DGVM only).
 
 After each stage the shared state is shape-equivalent to the entry
 state: the same 32 fields, with the same shapes and dtypes, possibly
-mutated values. The chain is **state-preserving in shape**: each leaf
-takes a ChainState (or a dict of the same field set) and returns a
-ChainState. This follows from each `_<op>_full_state` /
-`_<op>_wrapper` ending in
+mutated values. The composition is **state-preserving in shape**: each
+leaf takes a ChainState and returns a ChainState. This follows from each
+`_<op>_full_state` / `_<op>_wrapper` ending in
 `return dataclasses.replace(state, …mutated_fields…)` —
 `dataclasses.replace` preserves the shape of the input dataclass.
 
-This implies `sampler.stage_field_names(stage)` returns the **same
-tuple** for every stage (the full 32-field ChainState field name tuple
-in a stable canonical order). The WRITTEN tuples in §2 are a per-
-stage *subset* used by per-field equivalence to narrow attribution of
+The full 32-field ChainState tuple is present at every stage boundary
+in a stable canonical order. The WRITTEN tuples in §2 are a per-stage
+*subset* used by per-field equivalence to narrow attribution of
 divergences.
 
 Canonical field order:
@@ -281,22 +275,22 @@ resp_growth, gpp_daily, height, npp_longterm, lai
 
 ## §4. Final state (stage_08_cover, alias `stage_out`)
 
-The final state is shape-identical to the entry state: same 32
-ChainState fields, same shapes, same dtypes. Equivalence is evaluated
+The final state returned by `step` is shape-identical to the entry state:
+same 32 ChainState fields, same shapes, same dtypes. Equivalence is evaluated
 **field-by-field** at the final boundary using the tolerance criteria:
 
 - `ABS_TOL = 1e-10`
 - `REL_TOL = 1e-7`
 - pass criterion: `max_abs <= ABS_TOL OR max_rel <= REL_TOL` per field
 
-For DGVM-chain-level equivalence the same per-field criterion is
+For composition-level equivalence the same per-field criterion is
 applied at *each* stage boundary (`stage_00_fire` through
 `stage_08_cover`), not only at the final boundary, so per-stage
 attribution is possible when divergence emerges.
 
 ### §4.1 Non-state diagnostics (NOT part of the contract)
 
-The chain also returns two diagnostics outside the ChainState:
+The step also returns two diagnostics outside the ChainState:
 
 - `co2_fire` — fire-side CO2 diagnostic. Fortran fire declares it
   INTENT(out); Fortran cover declares it INTENT(inout). The JAX
@@ -305,7 +299,7 @@ The chain also returns two diagnostics outside the ChainState:
   INTENT(inout) declaration on `mortality` is a mis-declaration; the
   subroutine body never writes it — see §5 caveat 4).
 
-These are not in `stage_field_names(stage)` returned by the sampler.
+These are not ChainState fields.
 
 ## §5. Field provenance and known caveats
 
@@ -326,7 +320,7 @@ Fortran INTENT declarations where they diverge.
 
 ### §5.2 `lai` — INTENT(inout) on cover (DGVM-inactive)
 
-- **Fortran chain driver**: declares `lai_in` INTENT(in); a local
+- **Fortran stomate_lpj driver**: declares `lai_in` INTENT(in); a local
   `lai_local` is passed INTENT(inout) into the cover call only.
 - **JAX `cover` wrapper**: does NOT write `lai`. The `lai` mutation in
   `lpj_cover.f90` arises only in branches not exercised by the DGVM
@@ -350,8 +344,8 @@ Fortran INTENT declarations where they diverge.
 - **Fortran `light` SUBROUTINE** (`stomate_lpj.f90`): declares
   `mortality` INTENT(inout), but the subroutine body never writes it;
   only computes a local `light_death` array.
-- **Chain semantics**: the `mortality` consumed by establish (stage 6)
-  is gap's (stage 2) output, threaded by the chain driver.
+- **Composition semantics**: the `mortality` consumed by establish (stage 6)
+  is gap's (stage 2) output, threaded by `step`.
 - **Contract treatment**: `mortality` is not in ChainState.
 
 ### §5.5 `co2_fire` — INTENT(out) on fire, INTENT(inout) on cover
@@ -361,7 +355,7 @@ Fortran INTENT declarations where they diverge.
   `co2_fire` kwarg.
 - **Known incomplete**: the JAX cover omits the `co2_fire` dilution
   rescale term. This is a known numerical caveat, not a schema
-  disagreement. Per-field equivalence at the chain level will surface
+  disagreement. Per-field equivalence at the composition level will surface
   it if a sample exercises a cover-delta-positive cell.
 - **Contract treatment**: not in ChainState; see §4.1.
 
@@ -389,9 +383,10 @@ ORCHIDEE Fortran sources (upstream, not shipped in this repo):
 
 In-repo sources:
 
-- `chain/sampler.py` — `CHAIN_STAGES`, `LEAF_OPERATORS`, and
-  `stage_field_names(stage)`.
-- `orchidee_dgvm.chain.state` — `ChainState` dataclass (32 fields)
-  and `ChainInputs` dataclass (chain-entry boundary forcings).
-- `orchidee_dgvm.chain` — per-stage wrappers (fire, kill, gap, light,
-  crown, cover, establish) and the `run_dgvm_chain` driver.
+- `dynamics/state.py` — `STAGES`, `OPERATORS`, and the `ChainState`
+  dataclass (32 fields), `default_initial_state`, `default_forcings`.
+- `dynamics/step.py` — `step(state, forcings) -> state`: the pure
+  DGVM composition.
+- `orchidee_dgvm.dynamics` — per-stage wrappers (fire, kill, gap, light,
+  crown, cover, establish), the forward driver (`forward.py`), and the
+  spin-up driver (`spinup.py`).

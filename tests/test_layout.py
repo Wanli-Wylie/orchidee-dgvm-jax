@@ -9,7 +9,7 @@ JAX); that is out of scope here.
 from __future__ import annotations
 
 import orchidee_dgvm
-from orchidee_dgvm.chain.sampler import draw_entry_state
+from orchidee_dgvm.dynamics.state import default_initial_state
 from orchidee_dgvm.pft import pft_tables
 
 
@@ -23,6 +23,6 @@ def test_pft_tables_consistent():
 
 
 def test_chain_sampler_draws_entry_state():
-    entry = draw_entry_state(seed=0, npts=2, treat_expansion=True)
+    entry = default_initial_state(seed=0, npts=2, treat_expansion=True)
     assert entry.npts == 2
     assert entry.PFTpresent.shape == (2, 13)

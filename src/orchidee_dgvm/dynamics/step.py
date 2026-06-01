@@ -1,4 +1,4 @@
-"""JAX side of the ORCHIDEE DGVM-STOMATE chain.
+"""JAX side of the ORCHIDEE DGVM-STOMATE dynamics chain.
 
 Routes shared state across leaf JAX atoms in chain order. This is NOT a
 monolithic composer; it imports per-operator JAX atoms and orchestrates
@@ -12,7 +12,7 @@ re-implementing their bodies.
 
 The contract is `shared_state.md` (version 1.0). The shared state is a
 dict-of-ndarrays keyed by the 32 ChainState field names declared in
-``chain/sampler.py`` (§1 of shared_state.md). At each stage the routing:
+``dynamics/state.py`` (§1 of shared_state.md). At each stage the routing:
 
   1. Slices the relevant ``Inputs`` fields out of the shared-state dict.
   2. Constructs the leaf's ``Inputs(...)`` dataclass.
@@ -20,12 +20,12 @@ dict-of-ndarrays keyed by the 32 ChainState field names declared in
      bindings for the chain pilot regime (``ok_dgvm=True``,
      ``lpj_gap_const_mort=False``, ``ok_herbivores=False``,
      ``disable_fire=False``, ``spinup_analytic=False``;
-     ``treat_expansion`` from the `run()` arg).
+     ``treat_expansion`` from the ``step()`` arg).
   4. Merges the leaf's outputs back into the shared state.
 
 Booleans (``PFTpresent``, ``senescence``) are carried in the
-shared-state dict as float64 0.0/1.0 (matching the per-stage on-disk
-emission convention from the atomic ops), but the dataclass ``Inputs``
+shared-state dict as float64 0.0/1.0 (matching the on-disk emission
+convention from the atomic ops), but the dataclass ``Inputs``
 expect bool arrays — the slice helper casts back to bool as it builds
 each leaf's Inputs.
 """
@@ -68,8 +68,7 @@ from orchidee_dgvm.operators.orchidee_light import (
     Inputs as _LightInputs,
 )
 
-from orchidee_dgvm.chain.sampler import (
-    CHAIN_STAGES,
+from orchidee_dgvm.dynamics.state import (
     NBNEIGHB,
     NCARB,
     NELEMENTS,
@@ -78,11 +77,7 @@ from orchidee_dgvm.chain.sampler import (
     NLITT,
     NPARTS,
     NVM,
-    MISSING_LEAVES,
-    _CHAINSTATE_FIELDS_DECLARED,
-    _entry_state_to_dict,
-    draw_chain_inputs,
-    draw_entry_state,
+    _STATE_FIELDS,
 )
 
 jax.config.update("jax_enable_x64", True)  # mandatory float64
@@ -120,30 +115,21 @@ _PFT_EXT_COEFF = _pft_tables.EXT_COEFF
 
 
 # ---------------------------------------------------------------------------
-# Chain inputs (forcings / boundary conditions threaded across stages)
-#
-# The canonical `draw_chain_inputs(seed, npts)` lives in `chain/sampler.py`
-# and is imported above. Redrawing independently would cause silent
-# divergence across chain consumers.
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
 # State <-> dict plumbing
 # ---------------------------------------------------------------------------
 
 
 def _entry_to_routing_dict(entry) -> dict[str, Any]:
-    """Convert a ``ChainEntryState`` into the dict shape the routing carries.
+    """Convert a ``ChainState`` into the dict shape the routing carries.
 
-    The routing dict is keyed by the 32 ``_CHAINSTATE_FIELDS_DECLARED``
+    The routing dict is keyed by the 32 ``_STATE_FIELDS``
     field names. Bool ports (``PFTpresent``, ``senescence``) are cast
     to float64 0.0/1.0 so the per-stage dict-of-ndarrays are uniformly
     typed on the wire. The leaf Inputs adapters cast back to bool at the
     JAX boundary.
     """
     out: dict[str, Any] = {}
-    for name in _CHAINSTATE_FIELDS_DECLARED:
+    for name in _STATE_FIELDS:
         arr = getattr(entry, name)
         if name in _BOOL_FIELDS:
             arr = np.asarray(arr, dtype=np.float64)
@@ -477,44 +463,7 @@ def _apply(
 # ---------------------------------------------------------------------------
 
 
-def run(seed: int, npts: int, treat_expansion: bool = True) -> dict[str, Any]:
-    """Route shared state across the 9 CALL sites.
-
-    Returns a dict with one entry per chain-stage boundary plus the
-    entry-state snapshot::
-
-        {
-            "entry":               dict_of_ndarrays,
-            "stage_00_fire":       dict_of_ndarrays,
-            "stage_01_kill_fire":  dict_of_ndarrays,
-            ...
-            "stage_08_cover":      dict_of_ndarrays,
-        }
-
-    Each value is keyed by the 32 ``_CHAINSTATE_FIELDS_DECLARED``
-    names (full ChainState emission at every boundary, per
-    shared_state.md §3). Bool ports (``PFTpresent``, ``senescence``)
-    are float64 0.0/1.0 on the wire.
-    """
-    # MISSING_LEAVES MUST be empty now (all 7 leaf atoms absorbed); guard
-    # against drift if a future leaf is added to LEAF_OPERATORS without
-    # an absorption.
-    if MISSING_LEAVES != ():
-        raise NotImplementedError(
-            f"jax_route is not runnable; missing leaf JAX atoms: "
-            f"{MISSING_LEAVES}. Add their implementations under "
-            f"orchidee_dgvm.operators before invoking the chain."
-        )
-
-    entry = draw_entry_state(
-        seed=seed, npts=npts, treat_expansion=treat_expansion,
-    )
-    state = _entry_to_routing_dict(entry)
-    chain_inputs = draw_chain_inputs(seed=seed, npts=npts)
-    return route_chain(state, chain_inputs, treat_expansion=treat_expansion)
-
-
-def route_chain(
+def step(
     state: dict[str, Any],
     chain_inputs: dict[str, Any],
     *,
@@ -523,18 +472,16 @@ def route_chain(
     """Route shared state across the 9 CALL sites — pure composition.
 
     Given an entry routing-dict (post ``_entry_to_routing_dict``, keyed by the
-    32 ``_CHAINSTATE_FIELDS_DECLARED`` names) and a boundary-forcing dict
-    (same keys/shapes as ``draw_chain_inputs`` returns), thread the shared
+    32 ``_STATE_FIELDS`` names) and a boundary-forcing dict
+    (same keys/shapes as ``default_forcings`` returns), thread the shared
     state through fire → kill → gap → kill → light → kill → establish →
-    crown → cover and return ``{"entry", "stage_00_fire", …,
-    "stage_08_cover"}``.
+    crown → cover and return the final ChainState as a dict keyed by the
+    32 ``_STATE_FIELDS`` names.
 
-    No sampling happens here. ``run()`` builds the two inputs from the
-    synthetic seeded samplers and calls this; the real-forcing forward atom
-    (``jax_route_real``) builds the entry dict synthetically but overwrites the
-    observable forcings in ``chain_inputs`` with data-derived arrays and calls
-    the same function. Extracting the routing keeps both paths on one
-    composition.
+    No sampling happens here. The real-forcing forward atom (``forward.py``)
+    builds the entry dict from ``default_initial_state`` and overwrites the
+    observable forcings in ``chain_inputs`` with data-derived arrays before
+    calling this function.
     """
     # Cover needs a snapshot of `veget_cov_max` at chain entry (donor-
     # weight basis for the dilution rescale; shared_state.md §5.2).
@@ -549,33 +496,14 @@ def route_chain(
         "veget_cov_max_old": veget_cov_max_old,
     }
 
-    out: dict[str, Any] = {"entry": _snapshot_state(state)}
-
     state = _apply(state, _fire_jit, stage="fire", extra=bag)
-    out["stage_00_fire"] = _snapshot_state(state)
-
     state = _apply(state, _kill_jit, stage="kill_fire", extra=bag)
-    out["stage_01_kill_fire"] = _snapshot_state(state)
-
     state = _apply(state, _gap_jit, stage="gap", extra=bag)
-    out["stage_02_gap"] = _snapshot_state(state)
-
     state = _apply(state, _kill_jit, stage="kill_gap", extra=bag)
-    out["stage_03_kill_gap"] = _snapshot_state(state)
-
     state = _apply(state, _light_jit, stage="light", extra=bag)
-    out["stage_04_light"] = _snapshot_state(state)
-
     state = _apply(state, _kill_jit, stage="kill_light", extra=bag)
-    out["stage_05_kill_light"] = _snapshot_state(state)
-
     state = _apply(state, _establish_jit, stage="establish", extra=bag)
-    out["stage_06_establish"] = _snapshot_state(state)
-
     state = _apply(state, _crown_jit, stage="crown", extra=bag)
-    out["stage_07_crown"] = _snapshot_state(state)
-
     state = _apply(state, _cover_jit, stage="cover", extra=bag)
-    out["stage_08_cover"] = _snapshot_state(state)
 
-    return out
+    return _snapshot_state(state)

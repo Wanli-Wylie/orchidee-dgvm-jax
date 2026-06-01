@@ -1,24 +1,24 @@
-"""Atom: ORCHIDEE DGVM-STOMATE chain (JAX) spun up to equilibrium on real climate.
+"""Atom: ORCHIDEE DGVM-STOMATE dynamics chain (JAX) spun up to equilibrium on real climate.
 
-The forward atom ``jax_route_real`` runs the chain for a single model day; its
+The forward atom ``forward.py`` runs the chain for a single model day; its
 biomass map is near-uniform because prognostic state is synthetic-init and one
-``route_chain`` call = one model day (channel doc 05 §5). This atom removes that
-limitation: it iterates the chain to a STEADY STATE under constant real-climate
-forcing, then lands the equilibrium state for mapping plus the relaxation
-TRAJECTORY for a time-series plot.
+``step`` call = one model day. This atom removes that limitation: it iterates
+the chain to a STEADY STATE under constant real-climate forcing, then lands the
+equilibrium state for mapping plus the relaxation TRAJECTORY for a time-series
+plot.
 
 How the loop closes
 -------------------
-``shared_state.md`` §3-§4: the chain is shape-preserving — ``route_chain`` takes
-a dict of the 32 ChainState fields and returns ``stage_08_cover`` as a dict of
-the *same* 32 fields, shapes, and dtypes. So ``out["stage_08_cover"]`` is a valid
-entry ``state`` for the next call; feeding cover -> entry closes the loop with no
-glue. ``route_chain`` re-snapshots ``veget_cov_max_old`` from the incoming state
-each call, so per-day donor weighting stays correct across iterations.
+``shared_state.md`` §3-§4: the chain is shape-preserving — ``step`` takes
+a dict of the 32 ChainState fields and returns the final ChainState as a dict
+of the *same* 32 fields, shapes, and dtypes. So the return of ``step`` is a
+valid entry ``state`` for the next call; feeding cover → entry closes the loop
+with no glue. ``step`` re-snapshots ``veget_cov_max_old`` from the incoming
+state each call, so per-day donor weighting stays correct across iterations.
 
 Timestep
 --------
-One ``route_chain`` call = one model day (``jax_route._DT = 1.0`` day; establish
+One ``step`` call = one model day (``step._DT = 1.0`` day; establish
 applies ``dt/one_year`` internally). So one model year = 365 calls; equilibrium
 is reached over many model years. The forcing is a STATIC annual climatology, so
 the system relaxes to a deterministic fixed point — which is exactly why the
@@ -53,8 +53,8 @@ from typing import Any
 
 import numpy as np
 
-from orchidee_dgvm.chain.jax_route import route_chain
-from orchidee_dgvm.chain.jax_route_real import build_real_inputs
+from orchidee_dgvm.dynamics.step import step
+from orchidee_dgvm.dynamics.forward import build_real_inputs
 
 
 def _global_totals(state: dict[str, Any]) -> tuple[float, float, float]:
@@ -78,17 +78,14 @@ def run(
 ) -> dict[str, Any]:
     """Spin the chain up to equilibrium on real climate; land state + trajectory.
 
-    Returns the same 10 stage snapshots as ``jax_route_real`` (``entry`` + 9
-    stages) — but for the FINAL (equilibrium) model day — plus the ``grid``
-    sidecar and a ``trajectory`` dict (1-D arrays over model years).
+    Returns the final (equilibrium) ChainState (32 fields, keyed by
+    ``_STATE_FIELDS`` names) plus the ``grid`` sidecar and a ``trajectory``
+    dict (1-D arrays over model years).
 
-    ``max_years`` caps the number of model years (each = 365 ``route_chain``
+    ``max_years`` caps the number of model years (each = 365 ``step``
     calls); the loop stops early once both global ``ind`` and ``veget_cov_max``
     change by less than ``conv_tol`` year-over-year, but never before
-    ``min_years``. The equilibrium stage dict is the last day's full
-    ``route_chain`` output, so the establishment delta
-    (``stage_06_establish`` − ``stage_05_kill_light``) maps the steady
-    establishment flux.
+    ``min_years``.
     """
     state, chain_inputs, grid = build_real_inputs(
         seed=seed, res_deg=res_deg, treat_expansion=treat_expansion,
@@ -108,12 +105,10 @@ def run(
 
     prev: tuple[float, float, float] | None = None
     converged = False
-    out: dict[str, Any] | None = None
 
     for year in range(max_years):
         for _ in range(days_per_year):
-            out = route_chain(state, chain_inputs, treat_expansion=te)
-            state = out["stage_08_cover"]
+            state = step(state, chain_inputs, treat_expansion=te)
 
         ti, tc, tb = _global_totals(state)
         if not (np.isfinite(ti) and np.isfinite(tc) and np.isfinite(tb)):
@@ -141,8 +136,8 @@ def run(
             converged = True
             break
 
-    assert out is not None  # max_years >= 1 guarantees at least one model year
-
+    # `state` is the equilibrium ChainState dict after the loop.
+    out = dict(state)
     out["grid"] = grid
     out["trajectory"] = {
         "model_year": np.asarray(years, dtype=np.int64),
