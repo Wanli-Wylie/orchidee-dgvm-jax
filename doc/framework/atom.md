@@ -36,8 +36,8 @@ The minimum on-disk declaration:
 
 ```json
 {
-  "name": "orchidee.establish.jax",
-  "callable": "atoms.orchidee.establish.jax:run",
+  "name": "orchidee.establish.jax_op",
+  "callable": "orchidee_dgvm.operators.op_establish:run",
   "description": "JAX rewrite of the ORCHIDEE establish operator."
 }
 ```
@@ -45,7 +45,7 @@ The minimum on-disk declaration:
 The Python implementation lives at the path the callable string points to:
 
 ```python
-# atoms/orchidee/atomic/establish/jax.py
+# src/orchidee_dgvm/operators/op_establish.py
 
 def run(seed: int, npts: int, mode: str) -> dict:
     inputs = _sample(seed, npts, mode)
@@ -73,7 +73,7 @@ function — wrap it. The Atom layer stays uniform; the awkwardness stays
 inside the implementation file.
 
 ```python
-# atoms/orchidee/atomic/establish/oracle.py
+# example: wrapping a subprocess binary as an atom
 import subprocess
 from pathlib import Path
 
@@ -98,12 +98,11 @@ comparable without the schema knowing they're comparable.
 * **Role is descriptive, not categorical**:
   `.jax`, `.oracle`, `.bench`, `.alignment` describe how the atom was
   implemented, not what it's "for".
-* **One atom per file** is the default. Implementation files live under
-  `atoms/{codebase}/{operator}/{role}.py`; the JSON declaration sits
-  next to the implementation. A codebase with many operators may
-  introduce a sub-namespace layer (e.g. `atoms/nemo/{family}/{operator}/`)
-  if a single flat directory becomes unwieldy — this is per-codebase
-  ergonomics, not a framework requirement.
+* **One atom per module** is the default. In this package the operator
+  kernels live at `src/orchidee_dgvm/operators/op_{operator}.py` and their
+  samplers at `src/orchidee_dgvm/samplers/sampler_{operator}.py`; chain-level
+  atoms keep a JSON declaration next to the implementation under
+  `src/orchidee_dgvm/chain/`.
 
 ## Non-mandatory conventions
 
