@@ -14,8 +14,7 @@ grass mortality rule fires instead. The `lpj_gap_const_mort` flag replaces
 the growth-efficiency formula with a fixed `dt / (residence_time * one_year)`
 rate for tree PFTs.
 
-The implementation lives at `src/orchidee_dgvm/operators/orchidee_gap.py` (kernel)
-and `src/orchidee_dgvm/samplers/sampler_gap.py` (sampler).
+The implementation lives at `src/orchidee_dgvm/operators/orchidee_gap.py`.
 
 ## Shared-state I/O
 

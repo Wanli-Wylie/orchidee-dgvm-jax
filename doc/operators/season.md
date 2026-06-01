@@ -7,9 +7,7 @@ for each PFT. It also embeds the `downward_solar_flux` helper
 (`src_global/solar.f90`) to derive daily solar irradiance from latitude and
 day-of-year, which feeds the growing-season heat sum accumulation.
 
-The operator is present in the library (`src/orchidee_dgvm/operators/orchidee_season.py`,
-sampler at `src/orchidee_dgvm/samplers/sampler_season.py`) but is not wired
-into the current simulation chain.
+The operator is present in the library (implemented at `src/orchidee_dgvm/operators/orchidee_season.py`) but is not wired into the current simulation chain.
 
 ## Shared-state I/O
 

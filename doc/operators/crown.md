@@ -4,7 +4,7 @@
 
 The operator is pure geometry: it reads woodmass and presence, writes height and crown area, and has no stochastic or climate-dependent branching. The pipe-model constants (PIPE_DENSITY, PIPE_TUNE1–3, PIPE_TUNE_EXP_COEFF, MAXDIA) and PFT-type flags (NATURAL, IS_TREE) are fixed configuration, not runtime ports.
 
-The implementation lives at `src/orchidee_dgvm/operators/orchidee_crown.py` (kernel) and `src/orchidee_dgvm/samplers/sampler_crown.py` (sampler).
+The implementation lives at `src/orchidee_dgvm/operators/orchidee_crown.py`.
 
 ## Shared-state I/O
 
@@ -25,7 +25,7 @@ The implementation lives at `src/orchidee_dgvm/operators/orchidee_crown.py` (ker
 
 **No mode flags** — `crown` has a single execution path. Both `ok_dgvm` and `lpj_gap_const_mort` are baked into the closure as constants (standard DGVM-on configuration); there is no runtime dispatch on these values.
 
-**Two-branch WHERE mask** — for natural-tree PFT slots the body applies a WHERE mask that routes cells with `woodmass_ind > min_stomate` through the pipe-model computation and leaves cells below threshold unchanged. The sampler draws ~30% of natural-tree cells below `min_stomate` to exercise both branches.
+**Two-branch WHERE mask** — for natural-tree PFT slots the body applies a WHERE mask that routes cells with `woodmass_ind > min_stomate` through the pipe-model computation and leaves cells below threshold unchanged.
 
 **Pinned shape axes:** `nvm=13`, `nparts=8`, `nelements=1`. `npts` is runtime-generic.
 

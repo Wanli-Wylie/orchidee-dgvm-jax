@@ -15,8 +15,7 @@ clears those fields to zero and propagates the freed fractional cover back into
 the availability pools. Logical presence flags (`PFTpresent`, `senescence`,
 `need_adjacent`) are updated accordingly.
 
-The implementation lives at `src/orchidee_dgvm/operators/orchidee_pftinout.py`
-(kernel) and `src/orchidee_dgvm/samplers/sampler_pftinout.py` (sampler).
+The implementation lives at `src/orchidee_dgvm/operators/orchidee_pftinout.py`.
 
 ## Shared-state I/O
 
@@ -33,7 +32,7 @@ The implementation lives at `src/orchidee_dgvm/operators/orchidee_pftinout.py`
 
 **`treat_expansion` flag.** Controls whether the establishment (expansion)
 branch fires. When `0`, only the removal branch executes; when `1`, both
-branches are active. The sampler exposes this as a mode parameter.
+branches are active.
 
 **Shape constraints.** The operator assumes `NbNeighb = 8` (Moore
 neighbourhood); the source aborts if this is violated. Canonical shape axes:

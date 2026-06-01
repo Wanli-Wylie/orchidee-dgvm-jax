@@ -8,8 +8,7 @@ transfers their mass to `bm_to_litter`, resets demographic bookkeeping
 (`ind`, `age`, `cn_ind`, `RIP_time`, leaf state), and — under the static
 (non-DGVM) branch — overwrites `npp_longterm` for grass PFTs.
 
-The implementation lives at `src/orchidee_dgvm/operators/orchidee_kill.py` (kernel)
-and `src/orchidee_dgvm/samplers/sampler_kill.py` (sampler).
+The implementation lives at `src/orchidee_dgvm/operators/orchidee_kill.py`.
 
 ## Shared-state I/O
 

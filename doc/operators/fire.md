@@ -12,8 +12,7 @@ accumulates a carbon emission (`co2_fire`). Litter humification and the
 structural/metabolic split (`nlitt=2`) and above/below layering (`nlevs=2`)
 flow through the `litter` port and its associated lignin index.
 
-The implementation lives at `src/orchidee_dgvm/operators/orchidee_fire.py` (kernel)
-and `src/orchidee_dgvm/samplers/sampler_fire.py` (sampler).
+The implementation lives at `src/orchidee_dgvm/operators/orchidee_fire.py`.
 
 ## Shared-state I/O
 
